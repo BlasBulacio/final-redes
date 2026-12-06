@@ -6,7 +6,7 @@
 1. [Introducción](#1-introducción)
 2. [Teoría de la Información](#2-teoría-de-la-información)
 3. [Nivel Físico](#3-nivel-físico)
-4. Nivel de Enlace: Protocolos Punto a Punto
+4. [Nivel de Enlace: Protocolos Punto a Punto](#4-nivel-de-enlace-protocolos-punto-a-punto)
 5. Nivel de Enlace: Protocolos de Acceso Múltiple
 6. Nivel de Red: Ruteo
 7. Nivel de Red: IP
@@ -472,7 +472,326 @@ La capa física **no detecta ni retransmite**: eso es de capa 2 (CRC) para arrib
 | 23 | Spread spectrum (DSSS/FHSS) | Spread Spectrum |
 
 ## 4. Nivel de Enlace: Protocolos Punto a Punto
-*(pendiente)*
+
+### Qué hace esta capa (y qué suponemos)
+- Ahora damos por **resuelto** todo lo de la capa física. Lo que tenemos es un **"caño serial" de bits** entre dos nodos vecinos:
+  - Los bits llegan **en orden** (es un cable: no se desordenan).
+  - El caño tiene **ruido y fallas**: puede cambiar bits, o perder frames enteros.
+- La capa de enlace convierte ese caño "sucio" en algo útil para la capa de red. Sus tareas:
+  1. **Framing**: cortar el chorro de bits en unidades llamadas **frames**. Hay que poder saber dónde empieza y dónde termina cada uno.
+  2. **Detección (y a veces corrección) de errores**: darse cuenta de que un frame llegó con bits cambiados.
+  3. **Transmisión confiable** (opcional): que cada frame llegue una sola vez y en orden, usando ACKs y retransmisiones.
+  4. **Control de flujo**: que un emisor rápido no ahogue a un receptor lento.
+  5. En medios compartidos, además, **acceso al medio** y **direcciones MAC** (cap. 5).
+- Sigue siendo comunicación **node-to-node**: el enlace une dos vecinos (tu PC y el router, un router y otro), no los dos extremos de la comunicación.
+- **"Punto a punto"** quiere decir que el enlace tiene **exactamente dos** extremos (un cable entre dos equipos, un enlace serial o satelital). No hay que pelear el medio con nadie. Protocolos de ejemplo: **HDLC** y **PPP**.
+
+### Framing (encapsulamiento): dónde empieza y dónde termina cada frame
+El receptor ve una tira interminable de bits, `0110100101111...`. El problema es saber dónde arranca cada frame.
+
+| Método | Cómo funciona | Problema / comentario |
+|---|---|---|
+| **Largo fijo** | Todos los frames miden lo mismo, así que alcanza con contar | Simple, pero desperdicia espacio cuando hay poco para mandar. Ejemplo: celdas ATM (53 bytes) |
+| **Largo en el encabezado** (conteo) | Un campo del header dice "este frame mide N" | Si ese campo se corrompe, el receptor **se desincroniza**: ya no sabe dónde empieza el frame siguiente |
+| **Delimitadores + byte stuffing** | Un byte especial (**flag**) marca el inicio y el fin. Si el flag aparece dentro de los datos, se le antepone un byte de **escape** (ESC) | Obliga a trabajar con bytes enteros. Ejemplo: **PPP** (flag `0x7E`, escape `0x7D`) |
+| **Delimitadores + bit stuffing** | El flag es `01111110`. Cada vez que en los datos aparecen **cinco 1 seguidos, el emisor mete un 0**. El receptor, cuando ve cinco 1 seguidos de un 0, saca ese 0 | Funciona con cualquier cantidad de bits. Ejemplo: **HDLC** |
+
+**Ejemplo de bit stuffing**:
+```
+Datos:          0 1 1 1 1 1 1 1 1 1 1 0 0
+Se transmite:   0 1 1 1 1 1 0 1 1 1 1 1 0 0 0
+                            ↑           ↑
+                     0 de relleno   0 de relleno
+```
+- **Por qué funciona**: después del relleno, en los datos **nunca aparecen seis 1 seguidos**. Entonces el flag `01111110` (seis 1 seguidos) **solo puede ser un delimitador**. Si los datos traen justo la secuencia `01111110`, se mandan como `011111010`.
+- *(El PDF de preguntas, en la pregunta 28, dice que el flag es `0111110` y que el 0 se inserta "antes del último 1". Está mal: el flag es `01111110`, con seis 1, y el 0 va **después** de cinco 1 seguidos).*
+
+**Cómo es un frame típico** (HDLC; PPP es casi igual): `Flag | Dirección | Control | Datos | CRC | Flag`
+- **Flag**: el delimitador `01111110`, al principio y al final.
+- **Control**: números de secuencia, ACKs y el tipo de frame (lo usa la transmisión confiable).
+- **CRC**: los bits de redundancia para detectar errores (ver más abajo).
+
+**Eficiencia de un frame**: qué fracción del frame son datos útiles; el resto es información de control.
+$$\eta_{frame} = \frac{|datos|}{|frame|}$$
+- **Ejemplo con Ethernet**: 1500 bytes de datos + 18 de header y CRC → $1500/1518 \approx 98.8\%$. Con el frame mínimo (46 bytes de datos en un frame de 64) → $\approx 72\%$.
+- **Trade-off**: los frames grandes son más eficientes, pero ocupan el canal más tiempo, y si llegan con error hay que retransmitir más.
+
+### Tipos de servicio
+| Servicio | Qué garantiza | Cuándo conviene | Ejemplo |
+|---|---|---|---|
+| Sin conexión, **sin** reconocimiento | Nada: manda y se olvida. Si un frame llega con error se descarta, y lo arreglan las capas de arriba | Medios **muy confiables**, donde los errores son rarísimos, o tráfico en tiempo real, donde un reenvío tardío no sirve | **Ethernet** |
+| Sin conexión, **con** reconocimiento (ACK) | Cada frame se confirma; si no llega el ACK, se reenvía | Medios **poco confiables**, donde conviene arreglar el error en ese salto y no de punta a punta | **Wi-Fi (802.11)** |
+| **Orientado a conexión** | Además de lo anterior, se establece una conexión (con estado), los frames se numeran y llegan una sola vez y en orden | Cuando se necesita un enlace confiable completo | **HDLC** en modo confiable |
+
+### Detección y corrección de errores
+**Idea base: redundancia.** A los $m$ bits de datos se les agregan $r$ bits calculados a partir de ellos, y queda una **codeword** de $n = m + r$ bits. El receptor recalcula esos bits: si no coinciden, hubo un error.
+- No todas las combinaciones de $n$ bits son válidas: de las $2^n$ posibles, solo $2^m$ son codewords "legales". Si llega una que no es legal, hubo un error.
+
+**Distancia de Hamming**
+- **Entre dos palabras**: es la **cantidad de bits en que difieren**. Ejemplo: `10110` vs `10011` difieren en 2 posiciones, así que su distancia es 2. (Es la cantidad de 1 que da el XOR entre las dos).
+- **De un código** ($d$): es la distancia **mínima** entre dos codewords válidas cualesquiera. Dice cuántos bits hay que dar vuelta, como mínimo, para convertir una codeword válida en otra válida.
+
+Con $e$ = cantidad de bits que llegaron mal:
+- Para **detectar** $e$ errores hace falta $d \geq e + 1$.
+- Para **corregir** $e$ errores hace falta $d \geq 2e + 1$.
+
+**Intuición**: imaginá las codewords como **ciudades** en un mapa, y cada bit errado como **un paso** que te aleja de tu ciudad.
+- **Detectar**: si con $e$ pasos nunca llegás a otra ciudad ($d > e$), cualquier error te deja "en el medio del campo". El receptor ve una palabra inválida y sabe que algo pasó.
+- **Corregir**: además hay que poder decir **de qué ciudad saliste**, eligiendo la más cercana. Eso funciona solo si, después de $e$ pasos, tu ciudad sigue siendo la más cercana de todas, y para eso hace falta $d \geq 2e+1$.
+
+**Ejemplo**: el código de repetición {`000`, `111`} tiene $d = 3$.
+- **Detecta hasta 2 errores**: si `000` llega como `011`, no es una codeword válida, así que se detecta.
+- **Corrige 1 error**: si llega `010`, la codeword más cercana es `000` (a distancia 1, contra 2 de `111`), así que se corrige a `000`.
+- Pero si hubo 2 errores (`000` → `011`), la más cercana es `111` y se "corrige" mal. Por eso con $d=3$ se corrige 1 error, no 2.
+
+**Técnicas de detección**
+- **Bit de paridad**: se agrega 1 bit para que la cantidad total de 1 sea par (o impar). Ejemplo con paridad par: `1011001` tiene cuatro 1, así que se agrega un `0`.
+  - Tiene $d = 2$: detecta **cualquier cantidad impar** de errores, pero 2 errores pasan desapercibidos. No corrige.
+- **Paridad bidimensional**: los datos se ordenan en una matriz y se calcula la paridad de cada fila y de cada columna. Un bit errado rompe una fila y una columna, así que se ubica en el cruce: **corrige 1 error** y detecta varios.
+- **Checksum de Internet**: se suman los datos en palabras de 16 bits (en complemento a 1) y se manda el resultado. Es **barato de calcular en software**, pero débil. Lo usan IP, TCP y UDP (caps. 7 y 8).
+- **CRC (Cyclic Redundancy Check)**: es el más usado en capa 2; Ethernet usa CRC-32.
+  - Trata los bits como un **polinomio** y hace una **división módulo 2** (restar es hacer XOR, sin acarreos) por un **polinomio generador** $G$ que los dos extremos acordaron.
+  - Se implementa con hardware simple (registros de desplazamiento y compuertas XOR), así que es muy rápido.
+
+**CRC paso a paso**: datos $M$ = `110101`, generador $G$ = `1011` (es $x^3 + x + 1$, de grado $r = 3$).
+1. Agregar $r = 3$ ceros al final de $M$: `110101000`.
+2. Dividir por $G$ usando XOR: cada vez que el primer bit que queda es un 1, se hace XOR con $G$ alineado en esa posición.
+```
+1 1 0 1 0 1 0 0 0   ← M + 3 ceros
+1 0 1 1   ← XOR con G
+-----------------
+0 1 1 0 0 1 0 0 0
+  1 0 1 1   ← XOR con G
+-----------------
+0 0 1 1 1 1 0 0 0
+    1 0 1 1   ← XOR con G
+-----------------
+0 0 0 1 0 0 0 0 0
+      1 0 1 1   ← XOR con G
+-----------------
+0 0 0 0 0 1 1 0 0
+          1 0 1 1   ← XOR con G
+-----------------
+0 0 0 0 0 0 1 1 1   → resto R = 111
+```
+3. Se transmite $M$ seguido del resto: `110101` `111`.
+4. El receptor divide **todo lo que recibió** por $G$. Si el resto da `000`, acepta el frame. Si el tercer bit se dio vuelta en el camino (llega `111101111`), el resto da `101`, que no es cero: **error detectado**.
+
+- **Qué detecta un buen CRC** de grado $r$:
+  - todos los errores de 1 bit;
+  - todos los de 2 bits, si $G$ está bien elegido;
+  - cualquier cantidad impar de errores, si $G$ tiene el factor $(x+1)$;
+  - **todas las ráfagas de hasta $r$ bits** (errores consecutivos, que son los típicos del ruido impulsivo).
+- **Solo detecta, no corrige.**
+
+**Corregir es caro**
+- Para poder corregir 1 error en $m$ bits de datos hacen falta $r$ bits de redundancia tales que $m + r + 1 \leq 2^r$ (cota de Hamming).
+  - Con 4 bits de datos hacen falta 3 de redundancia (código Hamming(7,4)): un 75% extra.
+  - Con 1000 bits de datos hacen falta 10.
+  - Para solo **detectar** 1 error alcanza con 1 bit de paridad.
+- Frente a los errores hay dos estrategias:
+  - **FEC** (Forward Error Correction): mandar redundancia suficiente para **corregir en el destino**, sin pedir nada al emisor. Conviene cuando **retransmitir es caro o imposible**: canales muy ruidosos, delays enormes (satélites, sondas espaciales), broadcast (la TV no tiene canal de vuelta) o tiempo real.
+  - **ARQ** (Automatic Repeat reQuest): solo **detectar** (con CRC, que es barato) y **retransmitir** lo que llegó mal. Conviene cuando los errores son **raros** (fibra, cable).
+  - En la práctica se combinan. Wi-Fi, por ejemplo, tiene FEC en la capa física y ACKs con retransmisión en la de enlace.
+
+**Retransmisiones** (lo que necesita ARQ para ser confiable):
+- **Implícitas**: el emisor tiene un **timer**. Si vence (time-out) sin que llegue el ACK, asume que el frame se perdió y lo reenvía.
+- **Explícitas**: el receptor avisa con un mensaje de control específico: "este llegó mal, mandámelo de nuevo" (**NACK**).
+
+### Delay, RTT y capacidad de volumen
+Estos conceptos hacen falta para calcular la eficiencia de los protocolos.
+$$Delay = T_{tx} + T_{prop} + T_{queue} + T_{proc}$$
+
+| Componente | Qué es | Depende de | Pesa cuando… |
+|---|---|---|---|
+| **Transmisión** $T_{tx} = L / V_{tx}$ ($L$ = bits del frame) | Tiempo de **"empujar" todos los bits** del frame al cable | Tamaño del frame y velocidad del enlace (bps) | El enlace es lento o los frames son grandes |
+| **Propagación** $T_{prop} = dist / V_{prop}$ | Tiempo que tarda **un bit** en viajar de punta a punta | Distancia y medio (~200.000 km/s) | El enlace es largo (satélite, intercontinental) |
+| **Encolamiento** $T_{queue}$ | Tiempo esperando en un buffer hasta que se libere el enlace | Congestión | La red está cargada: puede ir de 0 a enorme |
+| **Procesamiento** $T_{proc}$ | Tiempo para leer el header, chequear errores y decidir a dónde va | El equipo | Casi nunca: son microsegundos y se toma como 0 |
+
+**Analogía del tren**: un tren de 10 vagones sale de una estación hacia otra ciudad.
+- $T_{tx}$ es lo que tarda **el tren entero en salir** de la estación, desde que pasa la locomotora hasta que pasa el último vagón. Depende de **cuán largo es el tren** (los bits del frame) y de **cuántos vagones por segundo pasan por la salida** (los bps).
+- $T_{prop}$ es lo que tarda **un vagón** en viajar de una ciudad a la otra. Depende de la **distancia**, no del largo del tren.
+- $T_{queue}$ es lo que el tren espera en la estación porque **la vía está ocupada** por otros trenes.
+- **Error clásico**: creer que $T_{tx}$ y $T_{prop}$ van juntos. Son **independientes**: un enlace "más rápido" (más bps) baja $T_{tx}$, pero **no cambia** $T_{prop}$. Es el ejemplo de la autopista del cap. 3.
+
+**Ejemplos donde domina cada componente** (pregunta típica):
+- **Propagación**: un enlace satelital geoestacionario tiene $T_{prop} \approx 250$ ms, aunque el frame sea chiquito.
+- **Transmisión**: mandar un archivo de 10 MB por un enlace de 1 Mbps lleva $T_{tx} = 80$ s, mientras que la propagación dentro de una ciudad es de microsegundos.
+- **Encolamiento**: un router congestionado en hora pico.
+
+**RTT (Round-Trip Time)**: el tiempo desde que **empiezo** a mandar un frame hasta que **recibo su ACK**.
+$$RTT(F) = T_{tx}(F) + 2\,T_{prop} \quad (+\ T_{tx}(ACK) + T_{proc} + T_{queue}\text{, en general despreciables})$$
+- El PDF lo aproxima como $RTT \approx 2 \times Delay$. **En los ejercicios, fijate qué incluye el enunciado.** Lo más común es despreciar el ACK y usar la fórmula de arriba.
+- La ida y la vuelta **no tienen por qué durar lo mismo** (delays asimétricos): la vuelta puede encontrarse con un router congestionado o tomar otro camino.
+
+**Capacidad de volumen** (producto ancho de banda × delay): **cuántos bits "entran" en el caño** al mismo tiempo, viajando.
+$$C_{vol} = Delay \times V_{tx}$$
+- **Analogía**: pensá el enlace como un caño de agua. La velocidad de transmisión es el **grosor** del caño y el delay es su **largo**. La capacidad de volumen es cuánta agua hay adentro cuando está lleno.
+- En un protocolo con ACKs lo que importa es cuánto puedo mandar **hasta que vuelve el primer ACK**: $C_{vol} = RTT \times V_{tx}$. Si mando menos que eso, el caño queda medio vacío y se desperdicia. De acá sale el **tamaño ideal de la ventana** (ver Sliding Window).
+
+### Transmisión confiable I: Stop & Wait
+**Cómo funciona**: mando **un** frame y **me quedo esperando** su ACK. Cuando llega, mando el siguiente. Si vence el time-out sin ACK, reenvío el mismo frame.
+
+**Los 4 escenarios posibles** (figura 11 del PDF):
+```
+a) Caso feliz                        b) Se pierde el frame
+ Emisor               Receptor        Emisor               Receptor
+   │── Frame 0 ────────►│               │── Frame 0 ───X     │
+   │◄──────── ACK 0 ────│               │  (timer corriendo) │
+   │── Frame 1 ────────►│            time-out                │
+   │◄──────── ACK 1 ────│               │── Frame 0 ────────►│
+                                        │◄──────── ACK 0 ────│
+
+c) Se pierde el ACK                  d) Time-out prematuro (ACK lento)
+ Emisor               Receptor        Emisor               Receptor
+   │── Frame 0 ────────►│ entrega       │── Frame 0 ────────►│ entrega
+   │     X─── ACK 0 ────│               │      ◄─── ACK 0 ───│ (viene lento)
+time-out                │            time-out                │
+   │── Frame 0 ────────►│ ¿nuevo o      │── Frame 0 ────────►│ ¿nuevo o
+   │◄──────── ACK 0 ────│  copia?       │◄── ACK 0 (el viejo)│  copia?
+```
+
+**El problema de las reencarnaciones**: en (c) y en (d) al receptor le llega **dos veces el mismo frame**. Si no tiene forma de saber si es un frame nuevo o una copia, lo entregaría dos veces a la capa de red.
+- **Solución: numerar los frames** con un número de secuencia.
+  - En Stop & Wait alcanza con **1 bit** (0, 1, 0, 1…), porque solo hay un frame "en duda" a la vez.
+  - Si el receptor espera el 1 y le llega un 0, sabe que es un duplicado: lo descarta, **pero vuelve a mandar el ACK**, porque el emisor no se enteró de que había llegado.
+- **Los ACKs también se numeran** ("ACK 0", "ACK 1"). Si no, en (d) el ACK atrasado del duplicado se podría tomar como confirmación del frame siguiente, aunque ese frame se haya perdido.
+- Por esto, a Stop & Wait con 1 bit de secuencia también se lo llama **protocolo de bit alternante**.
+- El costo de Stop & Wait es el **tiempo bloqueado** esperando cada ACK: el canal queda subutilizado y la eficiencia es baja.
+
+**Eficiencia de un protocolo**: qué fracción del tiempo estoy **transmitiendo**, en comparación con el tiempo que paso esperando ACKs.
+$$\eta_{proto} = \frac{T_{tx}(F)}{RTT(F)}$$
+- **Stop & Wait en una LAN**: 100 Mbps, frames de 1500 bytes (12.000 bits), 200 m de cable. Da $T_{tx} = 120$ µs y $T_{prop} = 1$ µs, así que $RTT \approx 122$ µs y $\eta \approx 98\%$. **Anda bárbaro.**
+- **Stop & Wait por satélite**: 10 Mbps, los mismos frames, $T_{prop} = 250$ ms. Da $T_{tx} = 1.2$ ms y $RTT \approx 501$ ms, así que $\eta \approx 0.24\%$. El throughput real es de unos **24 kbps sobre un enlace de 10 Mbps**: el emisor se pasa el 99.8% del tiempo esperando.
+- **Conclusión**: Stop & Wait anda mal cuando la capacidad de volumen es **grande comparada con un frame** (enlaces rápidos, largos, o las dos cosas). La salida es mandar **muchos** frames mientras espero el primer ACK, y para eso están las ventanas.
+- **Eficiencia total**: si piden la del frame y la del protocolo juntas, se multiplican: $\eta_{total} = \eta_{frame} \times \eta_{proto}$.
+
+### Transmisión confiable II: Sliding Window (ventana deslizante)
+**Motivación**: **mantener el caño lleno** mientras viene el ACK. Puedo tener hasta **SWS** (Send Window Size) frames enviados y todavía sin confirmar.
+
+**Tamaño ideal de la ventana**: la cantidad de frames que entran en la capacidad de volumen.
+$$SWS = \frac{V_{tx} \times RTT}{|Frame|} \quad \text{frames}$$
+- En el ejemplo satelital: $C_{vol} = 10\text{ Mbps} \times 0.501\text{ s} \approx 5$ Mbit, así que $SWS \approx 5.000.000/12.000 \approx 418$ frames. Con esa ventana, $\eta \approx 100\%$.
+
+**Eficiencia y throughput con ventana**:
+$$\eta_{proto} = \frac{T_{tx}(V)}{RTT(F)} \ \ (\text{con tope en } 1) \qquad\qquad Throughput = \min\left(\frac{SWS \times |Frame|}{RTT},\ V_{tx}\right)$$
+- $T_{tx}(V)$ es el tiempo de transmitir **la ventana entera**: $SWS \times T_{tx}(F)$.
+- Ejemplo satelital con $SWS = 100$: throughput $= 100 \times 12000 / 0.501 \approx 2.4$ Mbps, o sea $\eta \approx 24\%$. Es mucho mejor que 0.24%, pero lejos del 100% que se logra con $SWS = 418$.
+- **Intuición**: "en cada RTT puedo mandar una ventana entera". Si la ventana es más chica que el caño, el throughput es **ventana/RTT**. Si es más grande, el límite pasa a ser la velocidad del enlace.
+
+**Cómo funciona** (cada lado lleva unos contadores):
+- **Emisor**: lleva LAR (*Last ACK Received*) y LFS (*Last Frame Sent*), y siempre se cumple $LFS - LAR \leq SWS$. En palabras del PDF: "ÚltimoFrameEnviado ≤ ÚltimoFrameReconocido + SWS".
+- **Receptor**: lleva LFR (*Last Frame Received*, el último recibido en orden) y LAF (*Largest Acceptable Frame*). Acepta los frames numerados entre LFR+1 y LAF, con $LAF - LFR \leq RWS$ (Receive Window Size). Lo que cae fuera de ese rango, lo descarta.
+- Cuando llega el ACK del frame más viejo pendiente, **la ventana se corre** y queda habilitado mandar uno nuevo.
+```
+       LAR = 2        LAR + SWS = 6
+          ↓                 ↓
+ [0] [1] [2] │ [3] [4] [5] [6] │ [7] [8] [9] ...
+  con ACK     ventana (SWS = 4)  no se pueden
+              enviados sin ACK   mandar todavía
+              o listos para ir
+
+ Llega el ACK 3 → la ventana se corre una posición: [4] [5] [6] [7]
+```
+
+**¿Qué pasa cuando se pierde un frame?** Hay dos estrategias, según el tipo de ACK:
+- **ACKs acumulativos + Go-Back-N** ($RWS = 1$):
+  - "ACK n" significa **"recibí todo hasta el n inclusive"**.
+  - El receptor **no guarda** frames fuera de orden. Si falta el 2, descarta el 3, el 4 y el 5, y sigue repitiendo "ACK 1".
+  - Cuando vence el time-out del 2, el emisor **reenvía todo desde el 2 en adelante**.
+  - Es simple y el receptor no necesita buffer, pero desperdicia: reenvía frames que habían llegado bien. Si el que se pierde es el primero de la ventana, queda igual que Stop & Wait.
+- **ACKs selectivos (SACK) / Selective Repeat** ($RWS = SWS$):
+  - El receptor **guarda en un buffer** los frames que llegan fuera de orden y avisa cuál le falta, con un ACK selectivo o con un **NACK**.
+  - El emisor **reenvía solo el que falló**.
+  - Es más eficiente, pero el receptor necesita memoria para RWS frames.
+```
+Se pierde el frame 2 (SWS = 4)
+
+GO-BACK-N (ACKs acumulativos, RWS = 1)
+ Emisor manda:    0   1   2   3   4   5    … time-out del 2 → reenvía 2 3 4 5
+ Receptor recibe: 0   1   ✗   3   4   5
+ Receptor ACKea:  A0  A1      A1  A1  A1   ← descarta 3, 4 y 5
+
+SELECTIVE REPEAT (ACKs selectivos, RWS = SWS)
+ Emisor manda:    0   1   2   3   4   5    … reenvía solo el 2
+ Receptor recibe: 0   1   ✗   3   4   5    ← guarda 3, 4 y 5 en el buffer
+ Receptor ACKea:  A0  A1      N2  A4  A5   ← al llegar el 2: entrega 2 3 4 5
+```
+*(N2 = NACK: al recibir el 3, el receptor avisa "me falta el 2").*
+
+**Numeración y reencarnaciones con ventanas**: los números de secuencia son finitos (con $k$ bits hay $2^k$) y se reciclan. Para no confundir un frame viejo reenviado con uno nuevo que tiene el mismo número, hace falta:
+$$\text{cantidad de números de secuencia} \geq SWS + RWS$$
+- **Stop & Wait**: $SWS = RWS = 1$, así que hacen falta 2 números (1 bit) ✓.
+- **Go-Back-N**: $RWS = 1$, así que hacen falta $SWS + 1$.
+- **Selective Repeat** con $SWS = RWS$: hacen falta $2 \cdot SWS$. O sea, **la ventana puede ocupar como mucho la mitad** de los números disponibles.
+
+**Ejemplo de qué sale mal**: 3 bits dan los números del 0 al 7 (8 números). Usamos Selective Repeat con $SWS = RWS = 5$, y como $5+5 = 10 > 8$, no alcanza.
+1. El emisor manda 0, 1, 2, 3 y 4. Llegan todos: el receptor los entrega y corre su ventana a {5, 6, 7, 0, 1}.
+2. **Se pierden todos los ACKs.** El emisor, por time-out, reenvía el **0 viejo**.
+3. El receptor ve un 0 **dentro de su ventana** y lo acepta como si fuera el 0 **nuevo**: entrega datos duplicados ✗.
+- Con $SWS = RWS = 4$, la ventana del receptor después del paso 1 sería {4, 5, 6, 7}. El 0 viejo cae afuera, así que se descarta (y se vuelve a ACKear) ✓.
+- **Para el ejemplo satelital**: $SWS = 418$ con Go-Back-N necesita al menos 419 números, o sea **9 bits** de secuencia (512 números).
+
+**Piggybacking**: si hay datos viajando en las dos direcciones, el ACK no va en un frame propio sino **"a caballito"** dentro del header de un frame de datos que va para el otro lado. Así se ahorran frames. Si no hay datos para mandar, después de un rato se manda el ACK solo, para que no se dispare el time-out del otro lado.
+
+**Control de flujo**: la ventana también sirve para que un emisor rápido no desborde a un receptor lento. El emisor nunca puede tener más de SWS frames sin confirmar, y el receptor puede **demorar los ACKs** (o achicar la ventana que anuncia) para frenarlo.
+- **Ojo**: control de **flujo** es no ahogar al **receptor**; control de **congestión** es no ahogar a la **red** (cap. 8).
+
+**Stop & Wait vs Sliding Window** (pregunta 44):
+
+| | Stop & Wait | Sliding Window |
+|---|---|---|
+| Frames sin confirmar a la vez | 1 | Hasta SWS |
+| Números de secuencia | 2 (1 bit) | $\geq SWS + RWS$ |
+| Eficiencia | $T_{tx}(F)/RTT$: mala si $C_{vol} \gg$ frame | $SWS \cdot T_{tx}(F)/RTT$: ~100% si $SWS \geq C_{vol}/\text{frame}$ |
+| Buffer del receptor | 1 frame | 1 frame (Go-Back-N) o RWS frames (Selective Repeat) |
+| Complejidad | Mínima | Mayor (ventanas, timers por frame, buffers) |
+
+### Control de errores en nivel 2 vs nivel 4 (pregunta 29)
+| | Nivel 2 (enlace) | Nivel 4 (transporte) |
+|---|---|---|
+| Alcance | **Cada salto** (node-to-node) | **De extremo a extremo** |
+| Detección | **CRC**: robusto (detecta ráfagas), hecho en **hardware** | **Checksum**: más débil, hecho en **software**, barato |
+| Recuperación | Opcional: Ethernet no retransmite, Wi-Fi sí (un ACK por frame) | TCP sí (ACKs, time-outs, retransmisión); UDP no |
+| Qué errores ve | Bits cambiados por ruido en **ese** cable | Lo que se rompió **en cualquier punto** del camino, incluso adentro de un router |
+
+**Si cada enlace ya chequea, ¿para qué chequear de nuevo en transporte?** Es el *argumento end-to-end*:
+- La capa 2 protege **el cable**, pero no lo que pasa **adentro de los nodos**. Un router puede corromper un paquete en su memoria, o perderlo porque se le llenó el buffer o porque se reinició. Ningún CRC de enlace ve eso.
+- Por eso la confiabilidad **completa** solo se puede garantizar **en los extremos** (en transporte).
+- La confiabilidad de enlace es una **optimización de performance**. Tiene sentido donde los errores son frecuentes (Wi-Fi): se arreglan en un salto, sin esperar un RTT entero de punta a punta. En medios confiables (Ethernet, fibra) no vale la pena.
+
+### El problema de los dos ejércitos (pregunta 40)
+**Planteo**: dos ejércitos aliados, A1 y A2, están en dos colinas, y el ejército enemigo está en el valle del medio. Si atacan **juntos**, ganan; si ataca uno solo, pierde. Se comunican con mensajeros que **cruzan el valle y pueden ser capturados**.
+1. A1 manda "Atacamos a las 6". ¿Puede atacar tranquilo? No, porque no sabe si el mensaje llegó.
+2. A2 lo recibe y contesta "OK". ¿Puede atacar A2 tranquilo? No, porque no sabe si **su OK** llegó, y si no llegó, A1 no va a atacar.
+3. A1 recibe el OK y manda un "OK del OK"… y ahora es A1 el que no sabe si llegó.
+- **Siempre hay un último mensaje** cuyo emisor no sabe si llegó. Y si ese último mensaje no fuera necesario, se lo podría sacar del protocolo, y el mismo argumento se repite con el anterior. Conclusión: **no existe un protocolo que garantice un acuerdo seguro sobre un canal que puede perder mensajes.**
+- **Para el final**: **no se puede asegurar siempre que un paquete llegó a destino**, en el sentido de que las dos partes lo sepan con certeza. En la práctica se acepta una certeza **probabilística**: time-outs, reintentos, y en algún momento se da por hecho.
+- Vuelve en el cap. 8: es la razón por la que el cierre de una conexión TCP no puede ser perfecto (estado TIME_WAIT).
+
+### Ideas clave para el final
+- La capa de enlace convierte un **caño de bits ruidoso** entre dos vecinos en un servicio de **frames**: framing, detección de errores y, si hace falta, confiabilidad y control de flujo.
+- **Detectar es barato y corregir es caro.** Por eso en capa 2 lo típico es **CRC + retransmisión (ARQ)**, y FEC queda para canales muy ruidosos o con delays enormes. Las reglas: detectar $e$ errores pide $d \geq e+1$; corregirlos, $d \geq 2e+1$.
+- **Stop & Wait** es simple pero desperdicia el canal cuando la **capacidad de volumen** ($V_{tx} \times RTT$) es grande comparada con un frame. **Sliding Window** llena el caño: la ventana ideal es $C_{vol}/|Frame|$.
+- **Go-Back-N** usa un receptor sin buffer y retransmite de más; **Selective Repeat** usa un receptor con buffer y retransmite solo lo perdido.
+- Los **números de secuencia** evitan las **reencarnaciones**, y tiene que haber al menos $SWS + RWS$.
+- $T_{tx}$ depende de los **bps**; $T_{prop}$ depende de la **distancia**. Más bps no acercan a nadie.
+- La confiabilidad real es **end-to-end**, porque los errores también ocurren adentro de los nodos. La de enlace es una optimización.
+
+**Guía rápida de las preguntas de práctica relacionadas**:
+
+| Pregunta | Dónde está |
+|---|---|
+| 28: ¿Cómo se transmiten frames? (framing) | Framing (ojo: el PDF tiene mal el bit stuffing) |
+| 29: Control de errores en este nivel vs nivel 4 | Detección de errores + Control de errores nivel 2 vs 4 |
+| 40: ¿Se puede asegurar que un paquete llegó? Dos ejércitos | El problema de los dos ejércitos |
+| 44: Stop & Wait vs Sliding Window | Las dos secciones de transmisión confiable + tabla comparativa |
+| 46: Throughput de una ventana deslizante | $\min(SWS \cdot \lvert F\rvert / RTT,\ V_{tx})$ |
+| `Preguntas_Redes_Final.pdf`, 2: Delay vs RTT, componentes, delays asimétricos | Delay, RTT y capacidad de volumen |
+| `Preguntas_Redes_Final.pdf`, 16: Controles de errores en niveles 2, 3 y 4 | Control de errores nivel 2 vs 4 (el nivel 3 se ve en el cap. 7: checksum del header IP, TTL, ICMP) |
+
+*Las preguntas 25 a 27, 31 a 34, 39 y 41 a 43 (Ethernet, Wi-Fi, Token Ring, switches, STP, MTU) son de acceso múltiple y van en la unidad 5.*
 
 ## 5. Nivel de Enlace: Protocolos de Acceso Múltiple
 *(pendiente)*
