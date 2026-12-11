@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelo OSI interactivo</title>
+<meta name="claude:search" content="Mapa interactivo del modelo OSI para estudiar un final de redes: se elige una de las siete capas y se ven sus temas, fórmulas, preguntas de práctica y mecanismos de seguridad. Incluye qué capas implementa cada dispositivo, una animación de encapsulamiento, buscador y marcas de temas estudiados. Se parece a una hoja de datos técnica en azul cobalto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: dense, exact, calm
+   IDEA an engineering datasheet of the protocol stack, one panel per layer
+   PICTURE the 7-slab stack itself, clickable, with TCP/IP brackets and study progress
+   COLOUR cobalt title strip, white ground, black ink, pale cobalt zones, orange pointer
+   TYPE Space Grotesk 600 for titles and figures + Inter for text
+   LAYOUT laptop: stack left, layer sheet right; phone: title, stack, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1e,#e7eaf6);--mute:light-dark(#4a5170,#9aa3c4);--co:light-dark(#1240e0,#5b7dff);--pale:light-dark(#eef2ff,#141b36);--line:light-dark(#cfd7f5,#26305a);--or:#ff5a1f;--card:light-dark(#fff,#0f1430)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px}
+h3{font-size:20px;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.top{background:#1240e0;color:#fff;padding-bottom:22px}
+.top p{margin:8px 0 0;max-width:62ch;color:#dfe6ff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.bar input{font:16px Inter,sans-serif;padding:10px 14px;border-radius:8px;border:1px solid #6f8cff;background:#0d30b0;color:#fff;width:min(360px,100%)}
+.bar input::placeholder{color:#b9c6ff}
+.tg{display:inline-flex;border:1px solid #6f8cff;border-radius:8px;overflow:hidden}
+.tg button{font:500 15px Inter,sans-serif;padding:10px 14px;min-height:44px;border:0;background:transparent;color:#dfe6ff;cursor:pointer}
+.tg button[aria-pressed=true]{background:#fff;color:#1240e0}
+.prog{margin-left:auto;font:600 15px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:10px}
+.prog i{display:block;width:120px;height:8px;background:#0d30b0;border-radius:4px;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--or)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stack{position:sticky;top:16px;display:grid;gap:6px}
+.slab{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:58px;cursor:pointer;color:var(--ink);font:inherit;background:color-mix(in srgb,var(--co) var(--t),var(--bg));transition:transform .15s}
+.slab:hover{transform:translateX(4px)}
+.slab .k{font:700 26px/1 "Space Grotesk",sans-serif;color:var(--co)}
+.slab .nm{font:600 17px/1.2 "Space Grotesk",sans-serif}
+.slab .pd{font-size:13px;color:var(--mute)}
+.slab .mt{font:600 13px "Space Grotesk",sans-serif;color:var(--mute);text-align:right;white-space:nowrap}
+.slab .mt i{display:block;width:54px;height:5px;margin-top:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.slab .mt i b{display:block;height:100%;background:var(--co)}
+.slab[aria-current=true]{background:var(--co);border-color:var(--co);color:#fff}
+.slab[aria-current=true] .k,.slab[aria-current=true] .pd,.slab[aria-current=true] .mt{color:#fff}
+.slab[aria-current=true] .mt i b{background:var(--or)}
+.slab.dim{opacity:.4}
+.slab .hit{background:var(--or);color:#fff;border-radius:10px;padding:1px 8px}
+.grp{font:600 13px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;gap:8px;margin:4px 2px 0}
+.grp:before,.grp:after{content:"";flex:1;height:1px;background:var(--line)}
+.sheet{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.sh-hd{background:var(--pale);padding:20px 22px;display:grid;gap:14px}
+.sh-hd .row{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.sh-hd .big{font:700 clamp(44px,6vw,64px)/.9 "Space Grotesk",sans-serif;color:var(--co)}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.spec div{background:var(--card);padding:8px 10px}
+.spec dt{font-size:13px;color:var(--mute)}
+.spec dd{margin:0;font-weight:600;font-size:15px}
+.sh-bd{padding:18px 22px 22px}
+.fn{margin:0;max-width:70ch}
+.key{margin:14px 0 18px;padding:12px 16px;border-left:3px solid var(--or);background:var(--pale);border-radius:0 8px 8px 0}
+.key ul{margin:6px 0 0;padding-left:18px}
+.key li{margin:3px 0}
+.tp{border-top:1px solid var(--line)}
+.tp summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;cursor:pointer;list-style:none;min-height:48px}
+.tp summary::-webkit-details-marker{display:none}
+.tp summary .ttl{font-weight:600}
+.tp summary .q{font-size:13px;color:var(--mute);white-space:nowrap}
+.tp summary:after{content:"+";grid-column:3;grid-row:1;justify-self:end;font:600 20px "Space Grotesk";color:var(--co);margin-left:10px}
+.tp[open] summary:after{content:"−"}
+.tp summary .q{grid-column:3;grid-row:1;margin-right:26px}
+.tp ul{margin:0 0 12px 38px;padding-left:16px}
+.tp li{margin:4px 0}
+.tp .lay{font-size:13px;color:var(--co);font-weight:600;margin-left:38px}
+.ck{appearance:none;width:24px;height:24px;border:2px solid var(--co);border-radius:6px;margin:0;cursor:pointer;display:grid;place-items:center}
+.ck:checked{background:var(--co)}
+.ck:checked:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.tp.done .ttl{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
+.sec{margin-top:16px;padding:12px 14px;border:1px dashed var(--line);border-radius:8px;font-size:15px}
+.sec b{color:var(--co)}
+.empty{color:var(--mute);padding:20px 0}
+.alt{background:var(--pale)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.lead{color:var(--mute);margin:0 0 16px;max-width:66ch}
+.path{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr)) minmax(0,1.1fr);gap:4px;font-size:14px}
+.path .h{font:600 14px "Space Grotesk";text-align:center;padding:6px 0}
+.path .ln{padding:8px 6px;font-weight:600;cursor:pointer;border-radius:6px}
+.path .ln:hover{color:var(--co)}
+.path .c{border-radius:6px;background:var(--card);border:1px solid var(--line);min-height:36px}
+.path .c.on{background:var(--co);border-color:var(--co)}
+.path .c.on.cur{background:var(--or);border-color:var(--or)}
+.path .br{grid-column:6;display:flex;align-items:center;padding:0 8px;border-left:3px solid var(--co);font-size:13px;color:var(--mute);line-height:1.3}
+.enc{display:grid;gap:14px}
+.pk{display:flex;min-height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);font:600 14px "Space Grotesk",sans-serif}
+.pk span{display:grid;place-items:center;padding:6px 8px;text-align:center;color:#fff;animation:pop .35s ease-out}
+.pk .d{flex:1;background:var(--mute)}
+.pk .h7{background:#3c5cf0}.pk .h4{background:#1240e0}.pk .h3{background:#0b2a99}.pk .h2{background:var(--or)}
+.pk.bits span{flex:1;background:repeating-linear-gradient(90deg,var(--co) 0 10px,transparent 10px 16px,var(--co) 16px 20px,transparent 20px 30px);color:var(--ink);text-shadow:0 0 4px var(--bg)}
+@keyframes pop{from{transform:translateY(-10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pk span{animation:none}.slab{transition:none}}
+.enc .nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--co);background:var(--co);color:#fff;cursor:pointer}
+.btn.o{background:transparent;color:var(--co)}
+.btn:disabled{opacity:.4;cursor:default}
+.enc .cap{font:600 22px "Space Grotesk",sans-serif}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+.cx{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px;margin-top:22px}
+.cx details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 14px}
+.cx summary{font-weight:600;padding:10px 0;cursor:pointer;min-height:44px}
+.cx ul{margin:0 0 12px;padding-left:18px;font-size:15px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.stack{position:static}.two{grid-template-columns:minmax(0,1fr)}.prog{margin-left:0}}
+@media(max-width:600px){.slab{min-height:50px;padding:8px 10px}.slab .pd{display:none}.path{font-size:12px;grid-template-columns:minmax(0,1.2fr) repeat(4,minmax(0,1fr))}.path .br{display:none}.sh-hd,.sh-bd{padding-left:14px;padding-right:14px}.tp ul{margin-left:8px}.tp .lay{margin-left:0}table{font-size:13px}th,td{padding:6px 4px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack-t td{border:0;white-space:normal}.stack-t td::before{content:attr(data-l)": ";color:var(--mute);font-weight:400}}
+</style>
+</head>
+<body>
+<header class="top band">
+ <div class="in">
+  <h1>Modelo OSI, capa por capa</h1>
+  <p>Las siete capas con los temas que vimos en Teoría de las Comunicaciones. Elegí una capa, abrí cada tema y marcá lo que ya repasaste.</p>
+  <div class="bar">
+   <input id="q" type="search" placeholder="Buscar tema: CRC, NAT, slow start…" aria-label="Buscar tema">
+   <div class="tg" role="group" aria-label="Modelo">
+    <button id="m-osi" aria-pressed="true">OSI (7 capas)</button>
+    <button id="m-tcp" aria-pressed="false">TCP/IP (4 capas)</button>
+   </div>
+   <div class="prog sg"><span id="pt">0 de 0 temas</span><i><b id="pb" style="width:0"></b></i></div>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="in main">
+  <nav class="stack" id="stack" aria-label="Capas"></nav>
+  <section class="sheet" id="sheet" aria-live="polite"></section>
+ </div>
+</main>
+
+<section class="band alt">
+ <div class="in two">
+  <div>
+   <h2>Quién implementa cada capa</h2>
+   <p class="lead">Un switch llega hasta enlace y un router hasta red. Solo los hosts extremos tienen las siete. La MAC cambia en cada salto; la IP destino no.</p>
+   <div class="path" id="path"></div>
+  </div>
+  <div class="enc">
+   <h2>Encapsulamiento</h2>
+   <p class="lead" style="margin:0">Cada capa agrega su header al bajar por la pila del emisor; el receptor los saca al subir.</p>
+   <div class="cap" id="ec"></div>
+   <div class="pk" id="ep"></div>
+   <p id="et" style="margin:0;color:var(--mute)"></p>
+   <div class="nav"><button class="btn o" id="eu">▲ Subir</button><button class="btn" id="ed">Bajar ▼</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Seguridad en cada capa</h2>
+  <p class="lead">Cuanto más abajo, más tráfico protege sin que las aplicaciones se enteren, pero es más grueso y no es end-to-end (Wi-Fi protege un solo salto). Cuanto más arriba, más específico y de punta a punta. Pregunta 109.</p>
+  <div class="scroll"><table class="stack-t"><thead><tr><th>Capa</th><th>Mecanismos</th><th>Qué protege</th></tr></thead><tbody id="sect"></tbody></table></div>
+  <div class="cx" id="cx"></div>
+ </div>
+</section>
+
+<footer class="band alt"><div class="in">Hecho a partir del resumen del final (caps. 1 a 10). “P.” son las preguntas de <i>Preguntas_de_Final_de_Redes.pdf</i>; “PDF 2” es <i>Preguntas_Redes_Final.pdf</i>. Lo que marcás como estudiado queda guardado solo en este navegador.</div></footer>
+
+<script>
+{
+const L=[
+{n:7,name:'Aplicación',pdu:'Mensaje',dev:'Solo hosts',tcp:'Aplicación',cap:'Cap. 9',fn:'Los protocolos que usan los procesos: DNS, HTTP, mail. Es end-to-end, vive solo en los hosts, y cada protocolo elige su transporte según lo que necesita.',
+key:['TCP si no tolera pérdidas (web, mail, transferencia de zona); UDP para request/response chico o tiempo real.','DNS escala porque nadie sabe todo: jerarquía + delegación + caché con TTL.','HTTP es stateless y orientado a texto; el estado se agrega con cookies.','En todos los protocolos clásicos la seguridad se agregó después (TLS, PGP, DNSSEC).'],
+sec:'PGP / S/MIME (mail), SSH, DNSSEC: protegen cada mensaje de punta a punta, incluso frente a servidores intermedios.',
+T:[
+['Arquitecturas y sockets','',['Cliente-servidor vs P2P.','El proceso se identifica con IP + puerto; el socket es la interfaz entre la aplicación y transporte.','Puertos bien conocidos: 53 DNS, 80/443 HTTP(S), 25 SMTP, 110 POP3, 143 IMAP.']],
+['Servidor de procesos vs servidor de nombres','P. 108',['Servidor de procesos (inetd): escucha muchos puertos y lanza el servicio cuando llega un pedido.','Servidor de nombres (portmapper): le dice al cliente en qué puerto está un servicio.']],
+['DNS: espacio de nombres y servidores','P. 106 · PDF 2 #11',['Base de datos distribuida, jerárquica y con caché: raíz → TLD → autoritativo.','Zonas con servidores primarios y secundarios; cada nivel delega en el de abajo.']],
+['DNS: consulta recursiva vs iterativa','PDF 2 #11',['Host → resolver local: recursiva (“resolvémelo”).','Resolver → raíz, TLD, autoritativo: iterativa (“preguntale a este otro”).','La caché con TTL evita preguntarle a la raíz cada vez.']],
+['DNS: registros y transporte','P. 107',['Registros: A, AAAA, NS, CNAME, MX, PTR, SOA.','Usa los dos: UDP para consultas chicas (sin handshake, 1 RTT); TCP para respuestas grandes y transferencias de zona.']],
+['HTTP orientado a texto','P. 117',['Requests y responses en ASCII legible: método (GET, POST…), headers, y códigos de 3 dígitos (200, 404…).','Stateless: cada pedido es independiente.']],
+['HTTP: conexiones, cookies y caché','',['No persistente: ~2 RTT por objeto (handshake + pedido). Persistente: reutiliza la conexión, ~1 RTT por objeto.','Cookies: el servidor guarda estado del lado del cliente.','Caché web / proxy: GET condicional para no bajar de nuevo lo que no cambió.']],
+['Mail: componentes y SMTP','P. 103 · 104',['User agent + servidores de mail (con colas y buzones) + protocolos.','SMTP (puerto 25) es push y de texto: HELO, MAIL FROM, RCPT TO, DATA, QUIT, con códigos de 3 dígitos propios de SMTP.']],
+['Mail: MIME, POP3 e IMAP','P. 105',['SMTP solo lleva ASCII de 7 bits: los binarios van con MIME y base64 (~33% más grandes).','POP3 baja y borra; IMAP mantiene carpetas y estado en el servidor (pull).']],
+['Qué está obsoleto del mail','P. 116',['Texto plano sin cifrar y remitente sin autenticar (spoofing, spam).','Parches posteriores: TLS, SPF/DKIM, PGP.']]
+]},
+{n:6,name:'Presentación',pdu:'Datos',dev:'Solo hosts',tcp:'Aplicación',cap:'Dentro de Aplicación',fn:'Representación de los datos: formatos, codificación, compresión y cifrado. En la materia no tiene unidad propia: TCP/IP la absorbe en Aplicación, y sus ideas aparecen en otros capítulos.',
+key:['TCP/IP colapsa Presentación y Sesión dentro de Aplicación.','Comprimir (sacar redundancia) y proteger del ruido (agregarla) son objetivos opuestos.'],
+sec:'El cifrado es la función “de presentación” por excelencia; en la práctica lo hacen TLS (entre transporte y aplicación) o la propia aplicación.',
+T:[
+['Representación de datos','',['Que los dos extremos entiendan los mismos bytes: ASCII, orden de bytes, formatos.','Ejemplo visto: MIME y base64 para meter binarios en el mail de 7 bits (cap. 9).']],
+['Compresión','Cap. 2',['Codificación de fuente: sacar redundancia. Huffman da el código óptimo y nunca baja de la entropía: H(S) ≤ L(C).','Texto ASCII: contar frecuencias de letras y asignar códigos cortos a las frecuentes.']],
+['Cifrado','Cap. 10',['Simétrico para los datos y asimétrico para acordar la clave: esquema híbrido.','Ver la sección de seguridad al pie.']]
+]},
+{n:5,name:'Sesión',pdu:'Datos',dev:'Solo hosts',tcp:'Aplicación',cap:'Dentro de Aplicación',fn:'Manejo del diálogo entre dos hosts: abrir, mantener y cerrar sesiones. Tampoco tiene unidad propia; en Internet esto lo hacen TCP o la aplicación.',
+key:['En la práctica la “sesión” la arman TCP (conexión) o la aplicación (cookies, sesiones TLS).'],
+sec:'Las sesiones TLS reanudables evitan repetir el handshake completo.',
+T:[
+['Dónde aparece la sesión en Internet','',['Conexión TCP: estado compartido entre los dos extremos (cap. 8).','HTTP es stateless: la sesión de usuario se agrega con cookies (cap. 9).','Conexiones persistentes de HTTP: varias transferencias en una misma conexión.']]
+]},
+{n:4,name:'Transporte',pdu:'Segmento',dev:'Solo hosts',tcp:'Transporte',cap:'Cap. 8',fn:'De proceso a proceso, extremo a extremo. Es la primera capa end-to-end. UDP agrega solo puertos y checksum; TCP agrega conexión, confiabilidad, orden, control de flujo y de congestión.',
+key:['Demultiplexación: UDP por <IP, puerto destino>; TCP por la 4-tupla.','TCP cuenta bytes: seq = primer byte del segmento, ACK = próximo byte esperado (acumulativo).','Se manda min(cwnd, AdvertisedWindow): flujo = receptor, congestión = red.','RTO = SRTT + 4·RTTVAR; AIMD da el diente de sierra y la equidad.','Throughput ≤ W/RTT; Mathis: (MSS/RTT)·1,22/√p.'],
+sec:'TLS/SSL (HTTPS, IMAPS, SMTPS): protege una conexión entre dos procesos. Ataque típico: SYN flood, mitigado con SYN cookies.',
+T:[
+['Puertos y multiplexación','P. 77 · 91',['Puertos de 16 bits identifican procesos dentro del host.','UDP demultiplexa por IP y puerto destino; TCP por la 4-tupla (IP y puerto de origen y destino).']],
+['UDP','P. 76 · 79',['Header de 8 bytes: puertos, longitud, checksum.','Sin conexión, sin orden, sin reintentos: sirve para DNS, voz, video, juegos.']],
+['Checksum y pseudoheader','P. 80 · 95',['Suma en complemento a 1 sobre segmento + pseudoheader (IPs, protocolo, longitud).','El pseudoheader verifica que llegó al host y al protocolo correctos.']],
+['Segmento TCP, MSS y números de secuencia','P. 82 · 83 · 88',['MSS = MTU − headers IP y TCP (1460 en Ethernet) para no fragmentar.','ISN aleatorio, uno por sentido, contra reencarnaciones de conexiones viejas.','Flags SYN, ACK, FIN, RST, PSH, URG; el puntero urgente marca datos urgentes.']],
+['Abrir y cerrar la conexión','P. 78 · 96 · PDF 2 #10, #15',['3-way handshake: SYN(x) → SYN+ACK(y, x+1) → ACK(y+1).','Cierre con 4 segmentos (cada sentido por separado) y TIME_WAIT de 2·MSL.','Dos ejércitos: no tiene solución, TCP lo acota con timers.','SYN flood: llenar la cola de conexiones a medio abrir; se mitiga con SYN cookies.']],
+['Ventana y control de flujo','P. 90 · 97',['El receptor anuncia AdvertisedWindow con lo que le queda de buffer.','El campo es de 16 bits (64 KB); Window Scale lo extiende para redes rápidas y lejanas.']],
+['Retransmisión y timeout','P. 89',['Jacobson/Karels: RTO = SRTT + 4·RTTVAR.','Karn: no medir el RTT de segmentos retransmitidos.']],
+['Congestión: qué es y cómo se ataca','P. 63 · 84 · 86 · 87 · PDF 2 #9, #18',['Throughput cae y delay explota al acercarse a la capacidad.','Lazo abierto (prevenir) vs lazo cerrado (realimentación).','Routers: FIFO con tail drop (sincronización global), FQ, RED (descarta temprano y al azar), DECbit y ECN (marcan).','Avoidance: DECbit, RED, TCP Vegas.']],
+['Control de congestión en TCP','P. 85 · 94 · 100 · 101',['Slow start: cwnd crece exponencial hasta ssthresh.','Congestion avoidance: +1 MSS por RTT.','3 ACKs duplicados: fast retransmit y fast recovery, cwnd a la mitad.','Timeout: cwnd = 1 MSS. AIMD → diente de sierra.']],
+['Equidad y teoría de control','P. 98 · 99 · PDF 2 #5',['AIMD converge a repartir el enlace en partes iguales.','UDP no controla congestión: no es equitativo con TCP.']],
+['Performance de TCP','P. 92 · 102 · PDF 2 #19',['Throughput ≤ W/RTT: la ventana tiene que cubrir el producto ancho de banda × delay.','Mathis: throughput ≈ (MSS/RTT)·1,22/√p.']],
+['TCP vs UDP; transporte vs enlace','P. 76 · 81 · 90 · 93',['Transporte trata con muchos destinos, RTT variable y reordenamiento; enlace con un vecino fijo y RTT casi constante.','Por eso transporte necesita handshake, ISN aleatorio y RTO adaptativo.']]
+]},
+{n:3,name:'Red',pdu:'Paquete / datagrama',dev:'Routers y hosts',tcp:'Internet',cap:'Caps. 6 y 7',fn:'Lleva datagramas de un host a otro a través de muchas redes: direccionamiento, forwarding y ruteo. Node-to-node: cada router lee el header IP y baja el TTL.',
+key:['IP = datagramas + best-effort: simple, robusto, sin garantías.','Forwarding (por paquete, local) ≠ routing (arma las tablas, global).','Distance-vector: cuento a mis vecinos todo lo que sé. Link-state: cuento a todos lo que sé de mis vecinos.','Fragmenta el router, reensambla solo el destino.','Host decide con la máscara; router usa longest prefix match.'],
+sec:'IPsec (cifra y autentica datagramas), VPNs y firewalls de filtrado de paquetes: todo el tráfico IP entre dos hosts o redes.',
+T:[
+['Forwarding vs routing','',['Forwarding: mirar la tabla y elegir la interfaz de salida, por cada paquete.','Routing: algoritmo que arma esas tablas, corre de fondo. Estático vs dinámico.']],
+['Sistemas autónomos: IGP y EGP','P. 75',['Dentro de un AS se optimiza (RIP, OSPF); entre ASes se busca alcanzabilidad con políticas (BGP).']],
+['Distance-vector y RIP','P. 51 · 54 · 55 · 70',['Bellman-Ford distribuido: liviano, converge lento.','Conteo a infinito al caer un enlace; parches: 16 = ∞, split horizon, poison reverse (solo ciclos de 2 nodos).','RIP: métrica en saltos, anuncios cada 30 s.']],
+['Link-state, inundación y Dijkstra','P. 50 · 56 · 70',['Cada nodo inunda sus LSP a todos: inundación confiable con ACK, SEQNO y TTL.','Cada uno corre Dijkstra con el mapa completo: más pesado, más estable, sin conteo a infinito.']],
+['OSPF y escalabilidad','P. 52 · 53 · 68 · PDF 2 #8',['Áreas jerárquicas con un backbone (área 0).','Más costoso que RIP en memoria, CPU y mensajes, pero converge mejor.']],
+['BGP','P. 75',['Path-vector: anuncia el camino de ASes completo y evita loops si ve su propio AS.','Políticas comerciales; NAPs/IXPs como puntos de intercambio.']],
+['Datagramas vs circuitos virtuales','P. 47 · 61 · 64 · 71–73',['Datagramas: cada paquete con dirección completa, sin estado en la red, robusto.','Circuitos virtuales (X.25, Frame Relay, ATM, MPLS): setup, estado en cada nodo, orden y QoS; el overhead cambia de lugar.']],
+['Best-effort y QoS','P. 48 · 58',['IP no garantiza entrega, orden ni delay; lo que falta lo ponen los extremos.','QoS: IntServ (reserva por flujo) y DiffServ (clases).']],
+['Header IPv4 y control de errores','P. 49 · 60 · 67',['TTL contra loops; Protocolo demultiplexa hacia transporte.','Checksum solo del header, se recalcula en cada salto (cambia el TTL).']],
+['Fragmentación y MTU','P. 57',['Si el datagrama supera el MTU de salida, el router fragmenta: Identificación, flags DF/MF, Offset en unidades de 8 bytes.','Perder un fragmento es perder todo. Se evita con MSS y Path MTU Discovery.']],
+['Direcciones, máscara y subredes','P. 62 · 65',['Red = IP AND máscara; hosts = 2^h − 2.','Clases → subredes → VLSM → CIDR (agregación y longest prefix match).','Privadas (10/8, 172.16/12, 192.168/16), loopback, DHCP.']],
+['NAT','P. 69',['Muchas IPs privadas salen por una pública, traduciendo puerto e IP en una tabla.','Rompe el end-to-end: de afuera no se puede iniciar conexión sin reglas.']],
+['ARP e ICMP','P. 59',['ARP traduce IP → MAC en la LAN por broadcast (“capa 2.5”).','ICMP reporta errores y diagnostica: ping, traceroute (juega con el TTL).']],
+['Multicast, MPLS, IPv6','P. 66 · 74',['Multicast: un envío a un grupo.','MPLS: forwarding por etiquetas, circuitos virtuales sobre IP.','IPv6: direcciones de 128 bits, header simplificado, sin fragmentación en routers.']]
+]},
+{n:2,name:'Enlace',pdu:'Frame',dev:'Switches, bridges, APs',tcp:'Acceso a la red',cap:'Caps. 4 y 5',fn:'Convierte un caño de bits ruidoso entre dos vecinos en un servicio de frames: framing, detección de errores y, si hace falta, confiabilidad. También resuelve el acceso a un medio compartido.',
+key:['Detectar es barato y corregir es caro: CRC + retransmisión (ARQ). Detectar e errores pide d ≥ e+1; corregir, d ≥ 2e+1.','Ventana ideal = capacidad de volumen / |frame|, con C_vol = V_tx × RTT.','CSMA/CD: frame mínimo de 64 B para transmitir al menos 2τ.','Switch corta el dominio de colisión; router y VLANs cortan el de broadcast.','STP elimina los ciclos: raíz = menor ID, root ports, designated ports, el resto bloqueado.'],
+sec:'WPA2/WPA3 en Wi-Fi (WEP está roto) y 802.1X: protegen un solo salto, entre el host y el AP o switch.',
+T:[
+['Framing','P. 28',['Largo fijo (ATM, 53 B), largo en el header, byte stuffing (PPP: flag 0x7E, escape 0x7D) y bit stuffing (HDLC).','Bit stuffing: flag 01111110; tras cinco 1 seguidos el emisor mete un 0.']],
+['Tipos de servicio','',['Sin conexión y sin ACK (Ethernet), sin conexión con ACK (Wi-Fi), orientado a conexión (HDLC).']],
+['Detección y corrección de errores','P. 29',['Paridad, checksum, CRC (división polinomial, detecta ráfagas).','Distancia de Hamming; FEC solo para canales muy ruidosos o con delay enorme.']],
+['Delay, RTT y capacidad de volumen','PDF 2 #2',['T_tx = tamaño / bps; T_prop = distancia / velocidad. Más bps no acercan a nadie.','Capacidad de volumen = V_tx × RTT: cuántos bits “entran en el caño”.']],
+['Stop & Wait vs Sliding Window','P. 44 · 46',['Stop & Wait desperdicia el canal cuando C_vol es grande frente a un frame.','Throughput de la ventana = min(SWS·|F|/RTT, V_tx).','Go-Back-N (receptor sin buffer) vs Selective Repeat (con buffer); hacen falta ≥ SWS + RWS números de secuencia.']],
+['Control de errores en 2 vs 4; dos ejércitos','P. 29 · 40 · PDF 2 #16',['La confiabilidad real es end-to-end, porque los errores también ocurren dentro de los nodos; la de enlace es una optimización.','No se puede asegurar por mensajes que el otro sabe que llegó.']],
+['ALOHA y CSMA','',['ALOHA puro ~18% de eficiencia, ranurado ~37%.','CSMA: escuchar antes de hablar (persistente, no persistente, p-persistente).']],
+['CSMA/CD y Ethernet (802.3)','P. 25 · 39 · 41',['Escuchar durante la transmisión, cortar al chocar, jam y backoff exponencial.','Frame mínimo 64 B (sale de 2τR); MTU 1500 B.','No determinístico: con muchas máquinas se degrada por colisiones.']],
+['Token Ring (802.5)','P. 26 · 31 · 39',['Solo transmite quien tiene el token, a lo sumo THT.','Determinístico: tiempo de espera acotado. Pierde con poca carga.']],
+['MAC y LLC','',['MAC: cómo se accede al medio, cambia con la tecnología.','LLC (802.2): parte lógica que ve la capa de red.']],
+['Hubs, bridges y switches','P. 32 · PDF 2 #7',['Hub: un solo dominio de colisión. Switch: uno por puerto; en full-duplex no hay colisiones.','Learning bridge: aprende MAC → puerto mirando el origen; si no sabe, inunda.']],
+['Ciclos y Spanning Tree (802.1D)','P. 33 · 34',['Los frames no tienen TTL: un ciclo genera tormentas de broadcast.','STP elige raíz (menor ID), un root port por bridge, un designated port por LAN; bloquea el resto. Corre al arrancar y ante cambios.']],
+['VLANs y Etherchannel','P. 38 · PDF 2 #7',['VLAN: parte el dominio de broadcast sin recablear.','Etherchannel: agrega varios enlaces físicos en uno lógico.']],
+['Inalámbrico: estación oculta y expuesta','P. 27',['Oculta: A y C no se oyen pero chocan en B.','Expuesta: B no transmite a A aunque podría, porque oye a C.']],
+['CSMA/CA, RTS/CTS y Wi-Fi','P. 25 · 42 · 43 · PDF 2 #4',['No se puede escuchar mientras se transmite: backoff antes, ACK por frame.','RTS/CTS: sensado virtual con el NAV.','Anomalía de Wi-Fi: una estación lenta arrastra a todas. Varios APs + troncal: buscar el cuello de botella.']]
+]},
+{n:1,name:'Física',pdu:'Bit',dev:'Cables, hubs, repetidores, módems',tcp:'Acceso a la red',cap:'Caps. 2 y 3',fn:'Transmite bits como señales por un medio. Todo gira alrededor de un límite: ancho de banda finito y ruido. No detecta ni retransmite; solo evita o mitiga errores.',
+key:['Nyquist: C = 2B·log₂M sin ruido. Shannon: C = B·log₂(1 + S/N).','Baudio ≠ bps: más bits por símbolo con el mismo B sube el BER.','Muestreo f_s > 2·f_max: 8000 muestras/s para voz de 4 kHz.','MODEM: digital → analógico. CODEC: analógico → digital.','FDM/TDM: garantías y desperdicio. Estadística: eficiente, sin garantías.'],
+sec:'Fibra (difícil de pinchar sin que se note), cables con gas a presión monitoreada, y spread spectrum (sin la secuencia, la señal parece ruido).',
+T:[
+['Información y entropía','Cap. 2',['I(E) = log₂(1/P(E)): lo raro informa más. 1 bit = elegir entre 2 equiprobables.','H(S) = −Σ P·log₂P; máxima cuando los símbolos son equiprobables (log₂n). H(Sⁿ) = n·H(S).']],
+['Codificación y Huffman','Cap. 2',['Instantáneo ⇔ condición de prefijos; Kraft: Σ r^−lᵢ ≤ 1.','H(S) ≤ L(C); eficiencia η = H/L. Huffman da el óptimo.']],
+['Ruido y SNR','Cap. 2 · P. 11',['Atenuación, distorsión de retardo, ruido térmico, intermodulación, diafonía, impulsivo.','SNR_dB = 10·log₁₀(SNR). Teléfono: B = 3000 Hz y 30 dB → ~30 kbps.']],
+['Señales, ondas y Fourier','P. 19–22',['Se manipulan amplitud, frecuencia y fase.','Una cuadrada es suma de armónicos; el canal corta los que superan B. Cuadrada de 10 kHz en canal de 15 kHz: llega una senoide de 10 kHz.']],
+['Ancho de banda y capacidad','P. 10 · 11 · 12 · 21',['Nyquist dice cuántos símbolos/s entran en B; Shannon, cuántos bits/s con ese ruido.','La información que se puede mandar depende de B y SNR, no de la latencia.']],
+['Medios de transmisión','',['Par trenzado (~100 m en Ethernet), coaxial, fibra (multimodo/monomodo, inmune a EM), inalámbrico.','Amplificador acumula ruido; repetidor regenerativo lo descarta.']],
+['Red telefónica','',['Local loop analógico, troncales digitales, voz filtrada a 300–3400 Hz.','ADSL usa FDM sobre el mismo par.']],
+['Conversión A/D (PCM)','P. 12 · 13 · 15',['Muestreo → cuantización → codificación: 8000 × 8 bits = 64 kbps.','8 vs 16 bits por muestra define el ruido de cuantización (no es Nyquist).']],
+['MODEM vs CODEC','P. 16',['MODEM: cruzar un canal analógico con datos digitales (ASK/FSK/PSK/QAM).','CODEC: digitalizar una señal natural para un medio digital.']],
+['Modulación','',['ASK, FSK, PSK, QAM. Más niveles = más bps con el mismo baudio, pero más sensibles al ruido.']],
+['Multiplexación','P. 17',['FDM/WDM (frecuencia), TDM: T1 = 1,544 Mbps, E1 = 2,048 Mbps (frames de 125 µs).','Estadística: bajo demanda, colas y congestión.']],
+['Throughput','P. 18',['Siempre ≤ capacidad; restan codificación de línea, headers, retransmisiones, esperas.','End-to-end lo limita el enlace más lento.']],
+['Control de errores en capa 1','P. 14',['Diseño del medio, repetidores, ecualizadores, codificación de línea (Manchester, 4B/5B), modulación adaptativa, FEC.']],
+['Inalámbrico y spread spectrum','P. 23',['Atenuación ∝ 1/d², multipath, bandas licenciadas vs ISM (2,4 y 5 GHz).','FHSS salta de frecuencia (Bluetooth); DSSS manda n chips por bit (802.11b).']]
+]}
+];
+const SEC=[['Propiedades','P. 111 · PDF 2 #6b',['Confidencialidad, integridad, autenticación, no repudio; más disponibilidad (contra DoS).']],['Simétrica vs asimétrica','P. 110 · PDF 2 #6',['Simétrica: rápida, problema de distribuir la clave.','Asimétrica (RSA, Diffie-Hellman): resuelve la distribución, lenta. En la práctica, esquema híbrido.','Cifrar para Bob: pública de Bob. Firmar como Alice: privada de Alice.']],['Hash, MAC y firma','P. 112 · 113 · 115',['Hash (MD5, SHA): integridad; MD5 y SHA-1 están rotos.','MAC: hash con secreto compartido. Firma = K_A⁻(H(m)): integridad + autenticación + no repudio.']],['Certificados, TLS, IPsec, PGP','',['Una CA firma que la pública es de quien dice ser (PKI).','TLS en transporte, IPsec en red, PGP en el mail.']],['Firewalls y ataques','P. 96 · PDF 2 #15',['Filtrado de paquetes y gateways de aplicación.','SYN flood, spoofing, sniffing, man-in-the-middle, DoS.']],['¿Seguridad perfecta?','P. 114 · PDF 2 #13',['One-time pad: el único perfectamente seguro según Shannon, impráctico por la clave.']]];
+const E=[{c:'Aplicación: mensaje',b:[['HTTP GET /','d']],t:'El navegador arma el pedido HTTP.',l:7},{c:'Transporte: segmento',b:[['TCP','h4'],['HTTP GET /','d']],t:'TCP agrega puertos, seq, ACK, ventana y checksum.',l:4},{c:'Red: datagrama',b:[['IP','h3'],['TCP','h4'],['HTTP GET /','d']],t:'IP agrega direcciones origen y destino, TTL y protocolo = 6.',l:3},{c:'Enlace: frame',b:[['Eth','h2'],['IP','h3'],['TCP','h4'],['HTTP GET /','d'],['CRC','h2']],t:'Ethernet agrega MACs (la del router, vía ARP) y el CRC al final.',l:2},{c:'Física: bits',b:[['01101001 11010010 00101101 …','x']],t:'Se transmite como señal por el medio.',l:1,bits:1}];
+const $=id=>document.getElementById(id);
+let st={};try{st=JSON.parse(localStorage.getItem('osi-estudiado')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('osi-estudiado',JSON.stringify(st))}catch(e){}};
+const id=(n,t)=>n+'-'+t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+let cur=4,mode='osi',q='',ei=0;
+const done=l=>l.T.filter(t=>st[id(l.n,t[0])]).length;
+const topic=(l,t,showL)=>{const k=id(l.n,t[0]);return `<details class="tp${st[k]?' done':''}"><summary><input type="checkbox" class="ck" data-k="${k}" ${st[k]?'checked':''} aria-label="Estudiado: ${t[0]}"><span class="ttl">${t[0]}</span>${t[1]?`<span class="q">${t[1]}</span>`:''}</summary>${showL?`<div class="lay">Capa ${l.n} · ${l.name}</div>`:''}<ul>${t[2].map(x=>`<li>${x}</li>`).join('')}</ul></details>`};
+const hits=l=>q?l.T.filter(t=>norm(t[0]+' '+t[1]+' '+t[2].join(' ')).includes(q)):l.T;
+function stack(){
+ const tcpG={'Aplicación':[7,6,5],'Transporte':[4],'Internet':[3],'Acceso a la red':[2,1]};
+ let h='';
+ for(const l of L){
+  if(mode==='tcp'){const g=Object.entries(tcpG).find(([,a])=>a[0]===l.n);if(g)h+=`<div class="grp">${g[0]}</div>`}
+  const d=done(l),n=hits(l).length,tt=[22,18,14,30,24,18,12][7-l.n];
+  h+=`<button class="slab${q&&!n?' dim':''}" style="--t:${tt}%" data-n="${l.n}" aria-current="${l.n===cur&&!q}"><span class="k">${l.n}</span><span><span class="nm">${l.name}</span><br><span class="pd">${l.pdu} · ${l.cap}</span></span><span class="mt">${q?`<span class="hit">${n}</span>`:`${d}/${l.T.length}<i><b style="width:${l.T.length?d/l.T.length*100:0}%"></b></i>`}</span></button>`;
+ }
+ $('stack').innerHTML=h;
+}
+function sheet(){
+ if(q){
+  const r=L.flatMap(l=>hits(l).map(t=>topic(l,t,1)));
+  $('sheet').innerHTML=`<div class="sh-hd"><h3>${r.length} ${r.length===1?'tema':'temas'} para “${$('q').value.replace(/[&<>"]/g,'')}”</h3></div><div class="sh-bd">${r.join('')||'<p class="empty">Nada con ese término. Probá con otra palabra, por ejemplo “ventana” o “TTL”.</p>'}</div>`;return;
+ }
+ const l=L.find(x=>x.n===cur);
+ $('sheet').innerHTML=`<div class="sh-hd"><div class="row"><span class="big">${l.n}</span><h2 style="margin:0">${l.name}</h2></div><dl class="spec" style="margin:0"><div><dt>Unidad de datos</dt><dd>${l.pdu}</dd></div><div><dt>Quién la implementa</dt><dd>${l.dev}</dd></div><div><dt>En TCP/IP</dt><dd>${l.tcp}</dd></div><div><dt>En el resumen</dt><dd>${l.cap}</dd></div></dl></div><div class="sh-bd"><p class="fn">${l.fn}</p><div class="key"><b>Ideas clave para el final</b><ul>${l.key.map(x=>`<li>${x}</li>`).join('')}</ul></div><h3 style="margin-bottom:6px">Temas (${done(l)} de ${l.T.length} estudiados)</h3>${l.T.map(t=>topic(l,t)).join('')}<div class="sec"><b>Seguridad en esta capa:</b> ${l.sec}</div></div>`;
+}
+function path(){
+ const dv=[['Host A',7],['Switch',2],['Router',3],['Host B',7]];
+ let h='<div></div>'+dv.map(d=>`<div class="h">${d[0]}</div>`).join('')+'<div class="h"></div>';
+ for(const l of L){
+  h+=`<div class="ln" data-n="${l.n}">${l.n} ${l.name}</div>`+dv.map(d=>`<div class="c${l.n<=d[1]?' on':''}${l.n===cur?' cur':''}"></div>`).join('');
+  if(l.n===7)h+='<div class="br" style="grid-row:span 4">End-to-end: solo los extremos</div>';
+  if(l.n===3)h+='<div class="br" style="grid-row:span 3">Node-to-node: en cada salto</div>';
+ }
+ $('path').innerHTML=h;
+}
+function enc(){
+ const e=E[ei];
+ $('ec').textContent=e.c;$('et').textContent=e.t;
+ $('ep').className='pk'+(e.bits?' bits':'');
+ $('ep').innerHTML=e.b.map(b=>`<span class="${b[1]}" style="${b[1]==='d'?'':'flex:0 0 auto'}">${b[0]}</span>`).join('');
+ $('eu').disabled=ei===0;$('ed').disabled=ei===E.length-1;
+}
+function prog(){const a=L.reduce((s,l)=>s+l.T.length,0),d=L.reduce((s,l)=>s+done(l),0);$('pt').textContent=`${d} de ${a} temas`;$('pb').style.width=(a?d/a*100:0)+'%'}
+function all(){stack();sheet();path();prog()}
+function go(n,push){cur=n;if(q){q='';$('q').value=''}all();if(push&&location.hash!=='#capa-'+n)history.replaceState(null,'','#capa-'+n)}
+$('sect').innerHTML=L.map(l=>`<tr><td data-l="Capa">${l.n} ${l.name}</td><td data-l="Mecanismos">${l.sec.split(':')[0]}</td><td data-l="Qué protege">${l.sec.includes(':')?l.sec.split(':').slice(1).join(':').trim():'—'}</td></tr>`).join('');
+$('cx').innerHTML=SEC.map(s=>`<details><summary>${s[0]} <span style="color:var(--mute);font-weight:400;font-size:13px">${s[1]}</span></summary><ul>${s[2].map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('');
+$('stack').addEventListener('click',e=>{const b=e.target.closest('.slab');if(b)go(+b.dataset.n,1)});
+$('path').addEventListener('click',e=>{const b=e.target.closest('.ln');if(b){go(+b.dataset.n,1);$('sheet').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('sheet').addEventListener('click',e=>{if(e.target.classList.contains('ck'))e.stopPropagation()});
+$('sheet').addEventListener('change',e=>{const c=e.target;if(!c.classList.contains('ck'))return;if(c.checked)st[c.dataset.k]=1;else delete st[c.dataset.k];save();c.closest('.tp').classList.toggle('done',c.checked);stack();prog();if(!q){const h=$('sheet').querySelector('h3');const l=L.find(x=>x.n===cur);if(h)h.textContent=`Temas (${done(l)} de ${l.T.length} estudiados)`}});
+$('q').addEventListener('input',e=>{q=norm(e.target.value.trim());stack();sheet()});
+for(const [b,m] of [['m-osi','osi'],['m-tcp','tcp']])$(b).addEventListener('click',()=>{mode=m;$('m-osi').setAttribute('aria-pressed',m==='osi');$('m-tcp').setAttribute('aria-pressed',m==='tcp');stack()});
+$('ed').addEventListener('click',()=>{if(ei<E.length-1){ei++;enc();go(E[ei].l)}});
+$('eu').addEventListener('click',()=>{if(ei>0){ei--;enc();go(E[ei].l)}});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowDown'&&cur>1&&document.activeElement?.closest('#stack')){e.preventDefault();go(cur-1,1);$('stack').querySelector(`[data-n="${cur}"]`).focus()}if(e.key==='ArrowUp'&&cur<7&&document.activeElement?.closest('#stack')){e.preventDefault();go(cur+1,1);$('stack').querySelector(`[data-n="${cur}"]`).focus()}});
+const fromHash=()=>{const m=location.hash.match(/^#capa-([1-7])$/);if(m)go(+m[1])};
+window.addEventListener('hashchange',fromHash);
+fromHash();all();enc();
+}
+</script>
+</body>
+</html>
