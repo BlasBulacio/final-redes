@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dominios de Colisión, Broadcast y VLANs — Final Redes</title>
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);
+  --ink:light-dark(#0b0f1e,#e7eaf6);
+  --mute:light-dark(#4a5170,#9aa3c4);
+  --co:light-dark(#1240e0,#5b7dff);
+  --co-soft:light-dark(#eef2ff,#172042);
+  --pale:light-dark(#f4f6fc,#11172d);
+  --line:light-dark(#cfd7f5,#26305a);
+  --card:light-dark(#ffffff,#0f1430);
+  --or:#ff5a1f;
+  --or-soft:light-dark(#fff2ec,#2c160e);
+  --ok:light-dark(#0d7a47,#34d399);
+  --ok-soft:light-dark(#ecfdf3,#0e2a1e);
+  --purp:light-dark(#7c3aed,#a78bfa);
+  --purp-soft:light-dark(#f5f3ff,#20163b);
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(25px,3.8vw,38px);line-height:1.08;margin:0;font-weight:700}
+h2{font-size:20px;line-height:1.2;margin:0 0 8px}
+.band{padding-block:clamp(18px,2.6vw,30px);padding-left:max(4.5vw,16px);padding-right:max(4.5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.alt{background:var(--pale);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* Header */
+.top{background:#1240e0;color:#fff;padding-bottom:18px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.home-link,.tbtn{display:inline-flex;align-items:center;gap:6px;font:600 13.5px "Space Grotesk",Inter,sans-serif;color:#dfe6ff;text-decoration:none;padding:6px 11px;border:1px solid #6f8cff;border-radius:8px;background:transparent;cursor:pointer;min-height:36px}
+.home-link:hover,.tbtn:hover{background:#0d30b0;color:#fff}
+.top p{margin:6px 0 0;color:#dfe6ff;max-width:66ch}
+button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* Controls */
+.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.tab{font:600 14px "Space Grotesk",sans-serif;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+.tab:hover{border-color:var(--co)}
+.tab[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.act-bar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.abtn{font:600 13px "Space Grotesk",Inter,sans-serif;padding:7px 12px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.abtn:hover{border-color:var(--co)}
+.abtn[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.abtn.hot[aria-pressed=true]{background:var(--or);color:#fff;border-color:var(--or)}
+
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px}
+.stage svg{width:100%;height:auto;display:block}
+svg text{font-family:"Space Grotesk",Inter,sans-serif}
+
+/* Counters & explanation */
+.counters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.cnt{padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.cnt .n{font:700 28px/1 "Space Grotesk",sans-serif}
+.cnt .l{font-size:12.5px;color:var(--mute);margin-top:4px;font-weight:600}
+.cnt.col{border-left:4px solid var(--co)}
+.cnt.col .n{color:var(--co)}
+.cnt.bcast{border-left:4px solid var(--or)}
+.cnt.bcast .n{color:var(--or)}
+
+.explain{font-size:14.5px;display:grid;gap:10px}
+.explain p{margin:0}
+.callout{padding:10px 12px;border-left:3px solid var(--or);background:var(--or-soft);border-radius:0 8px 8px 0;font-size:13.5px}
+.callout strong{color:var(--or)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12.5px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* Bottom summary */
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px "Space Grotesk",sans-serif;text-transform:uppercase;color:var(--mute)}
+td:first-child{font-weight:700;color:var(--co);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.ok{color:var(--ok);font-weight:700}
+.no{color:var(--or);font-weight:700}
+ul.brief{margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:6px}
+footer{font-size:13px;color:var(--mute);text-align:center}
+
+@media(max-width:860px){
+  .sim-grid,.two{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header class="top band">
+  <div class="in">
+    <div class="top-row">
+      <a class="home-link" href="../index.html">← Inicio</a>
+      <button type="button" class="tbtn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
+    </div>
+    <h1>Dominio de colisión vs. broadcast y VLANs</h1>
+    <p>Visualización rápida de por qué un Switch L2 separa colisiones pero inunda broadcasts por todos sus puertos — y dónde frenan el Router y las VLANs (pregunta fija <code>[D4]</code>).</p>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in">
+    <div class="tabs" role="group" aria-label="Topología">
+      <button type="button" class="tab" data-t="hub" aria-pressed="false">1. Hub (L1)</button>
+      <button type="button" class="tab" data-t="sw" aria-pressed="true">2. Switch L2 (sin VLAN)</button>
+      <button type="button" class="tab" data-t="vlan" aria-pressed="false">3. Switch L2 + VLANs</button>
+      <button type="button" class="tab" data-t="rtr" aria-pressed="false">4. Con Router (L3)</button>
+    </div>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="act-bar" role="group" aria-label="Acción a visualizar">
+          <button type="button" class="abtn hot" data-a="bcast" aria-pressed="true">📢 Broadcast desde A (ARP)</button>
+          <button type="button" class="abtn" data-a="uni" aria-pressed="false">➡ Unicast A → B (y D → E)</button>
+          <button type="button" class="abtn" data-a="dom" aria-pressed="false">🗺 Pintar dominios</button>
+        </div>
+        <div class="stage" id="stage"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <div class="panel" aria-live="polite">
+        <div class="counters">
+          <div class="cnt col">
+            <div class="n" id="cCol">6</div>
+            <div class="l">Dominios de colisión</div>
+          </div>
+          <div class="cnt bcast">
+            <div class="n" id="cBcast">1</div>
+            <div class="l">Dominios de broadcast</div>
+          </div>
+        </div>
+        <div class="explain">
+          <h3 id="exTitle" style="margin:0"></h3>
+          <p id="exBody"></p>
+          <div class="callout" id="exKey"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="band alt">
+  <div class="in two">
+    <div class="panel">
+      <h2>Tabla fija de examen ([D4])</h2>
+      <table>
+        <thead><tr><th>Dispositivo</th><th>Capa</th><th>Corta colisión</th><th>Corta broadcast</th></tr></thead>
+        <tbody>
+          <tr><td>Hub / Repetidor</td><td>L1</td><td class="no">No</td><td class="no">No</td></tr>
+          <tr><td>Bridge / Switch L2</td><td>L2</td><td class="ok">Sí (1 por puerto)</td><td class="no">No (salvo VLAN)</td></tr>
+          <tr><td>VLAN (802.1Q)</td><td>L2</td><td>—</td><td class="ok">Sí (1 por VLAN)</td></tr>
+          <tr><td>Router / Switch L3</td><td>L3</td><td class="ok">Sí</td><td class="ok">Sí</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>VLAN en Capa 2 vs. Capa 3</h2>
+      <ul class="brief">
+        <li><b>En Capa 2 (Enlace):</b> parte lógicamente un switch en varios <b>dominios de broadcast aislados</b> (ej. VLAN 10 y VLAN 20 no se ven por ARP). Entre switches (enlaces <i>trunk</i>) se agrega un <b>tag 802.1Q de 4 bytes</b> (VLAN ID de 12 bits).</li>
+        <li><b>En Capa 3 (Red):</b> cada VLAN equivale a una <b>subred IP distinta</b>. Un Switch L2 puro no puede comunicar VLAN 10 con VLAN 20: hace falta un <b>Router</b> (<i>router-on-a-stick</i>) o un <b>Switch Capa 3</b> (que baja TTL y reescribe MACs).</li>
+        <li><b>Regla corta:</b> mismo cable full-duplex = sin colisión; mismos puertos sin VLAN = misma LAN (broadcast llega a todos).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">Resumen interactivo de <b>Dominios y VLANs</b> (Unidad 5) — <code>resumen.md</code> &amp; <code>finales_cubawiki.md [D4]</code>.</div>
+</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+
+const CFG = {
+  hub: {
+    col: '1', bcast: '1',
+    bcastT: 'Hub: repite el broadcast (y TODO) por todos los puertos',
+    bcastP: 'Un Hub de Capa 1 no lee MACs ni sabe qué es un frame: regenera los bits y los saca por los 5 puertos restantes. Todos reciben el ARP de A.',
+    bcastK: '<strong>Ojo:</strong> si B intenta hablar al mismo tiempo, chocan en el Hub (un único dominio de colisión, half-duplex, CSMA/CD).',
+    uniT: 'Hub: incluso un unicast A → B inunda a todos',
+    uniP: 'El Hub no tiene tabla MAC: manda la trama de A hacia B a los 6 puertos. Si D quiere mandarle a E al mismo tiempo, hay <b>colisión</b>.',
+    uniK: '<strong>Consecuencia:</strong> los 6 hosts comparten un único ancho de banda y colisionan entre sí.',
+    domT: 'Hub = 1 dominio de colisión · 1 dominio de broadcast',
+    domP: 'Todos los puertos del Hub forman un solo segmento eléctrico compartido (Capa 1). No separa nada.',
+    domK: '<strong>Para el final:</strong> Hub/repetidor no corta dominio de colisión ni dominio de broadcast.'
+  },
+  sw: {
+    col: '6', bcast: '1',
+    bcastT: 'Switch L2: 6 cables dedicados, pero 1 sola LAN (flooding a todos)',
+    bcastP: 'Aunque cada host tiene su puerto full-duplex sin colisiones, todos pertenecen a la <b>misma LAN</b>. Al llegar un broadcast (<code>FF:FF:FF:FF:FF:FF</code>) por p1, el switch lo copia por <b>todos los demás puertos (p2 a p6)</b>.',
+    bcastK: '<strong>Clave:</strong> separar colisiones (1 por puerto) NO separa el dominio de broadcast. Todos siguen recibiendo los ARP/DHCP.',
+    uniT: 'Switch L2: envía SOLO al puerto destino (en paralelo)',
+    uniP: 'Con su tabla <code>MAC → puerto</code> aprendida, el switch manda <b>A → B</b> solo por p2 y al mismo tiempo <b>D → E</b> solo por p5, sin colisiones y en full-duplex.',
+    uniK: '<strong>¿Y si A y C mandan a B a la vez?</strong> No chocan: el switch los encola en sus <b>buffers</b> y los despacha uno tras otro.',
+    domT: 'Switch L2 = 6 dominios de colisión · 1 dominio de broadcast',
+    domP: 'Cada cable azul es un dominio de colisión independiente (full-duplex, CSMA/CD apagado), pero la nube naranja de broadcast abarca a los 6 hosts.',
+    domK: '<strong>Regla de oro:</strong> Switch L2 corta colisión, NO corta broadcast (a menos que configures VLANs).'
+  },
+  vlan: {
+    col: '6', bcast: '2',
+    bcastT: 'Switch L2 + VLANs: el broadcast de A queda encerrado en VLAN 10',
+    bcastP: 'Puertos 1–3 están en <b>VLAN 10</b> y puertos 4–6 en <b>VLAN 20</b>. Cuando A manda un ARP broadcast, el switch lo inunda <b>solo por p2 y p3</b>. D, E y F (VLAN 20) no reciben nada.',
+    bcastK: '<strong>Aislamiento L2:</strong> es como partir físicamente el switch en dos switches separados. Para unir VLAN 10 con VLAN 20 necesitás Capa 3 (Router o Switch L3).',
+    uniT: 'Unicast dentro de cada VLAN (y bloqueado entre VLANs)',
+    uniP: 'A → B (ambos en VLAN 10) y D → E (ambos en VLAN 20) funcionan en paralelo. Un Switch L2 puro <b>no puede</b> llevar tráfico de A hacia D sin un Router.',
+    uniK: '<strong>En Capa 3:</strong> VLAN 10 y VLAN 20 son dos subredes IP distintas (ej. 10.0.10.0/24 y 10.0.20.0/24).',
+    domT: 'Switch con 2 VLANs = 6 dominios de colisión · 2 dominios de broadcast',
+    domP: 'Mantiene 1 dominio de colisión por puerto y divide el dominio de broadcast en dos (uno por cada VLAN).',
+    domK: '<strong>Trunk 802.1Q:</strong> si hay otro switch, entre ambos las tramas llevan un tag de 4 bytes con el VLAN ID (12 bits).'
+  },
+  rtr: {
+    col: '8', bcast: '2',
+    bcastT: 'Router (L3): frena el broadcast de Capa 2 en seco',
+    bcastP: 'El Switch izquierdo inunda el ARP broadcast de A hacia B, C y la interfaz del Router. El <b>Router NO reenvía broadcasts de Capa 2</b> hacia la otra LAN: D, E y F no lo reciben.',
+    bcastK: '<strong>Por qué:</strong> cada interfaz del Router define una subred IP distinta y corta tanto el dominio de colisión como el de broadcast.',
+    uniT: 'Unicast entre LANs: el Router lee IP, baja TTL y cambia MACs',
+    uniP: 'Dentro de su LAN, A → B pasa solo por el Switch izq. (L2). Si A quiere hablar con D (otra subred), manda al <b>default gateway (Router)</b>, que rutea por IP y reescribe las MACs.',
+    uniK: '<strong>Dato clave:</strong> la IP destino es extremo a extremo; las MAC cambian en cada salto al cruzar el Router.',
+    domT: '2 Switches + Router = 2 dominios de broadcast · 8 enlaces de colisión',
+    domP: 'Cada cable conectado a un puerto de switch o interfaz del router es un dominio de colisión aparte (6 hacia hosts + 2 hacia el router = 8). El Router parte la red en 2 dominios de broadcast.',
+    domK: '<strong>Resumen:</strong> el Router es la frontera natural de Capa 3 entre LANs distintas.'
+  }
+};
+
+let topo = 'sw';   // hub | sw | vlan | rtr
+let act  = 'bcast'; // bcast | uni | dom
+
+function drawSVG(){
+  const W = 560, H = 260;
+  // Posiciones de los 6 hosts: arriba A,B,C y abajo D,E,F (para hub/sw/vlan)
+  // Para router: izq A,B,C -> SW1 -> RTR -> SW2 -> D,E,F
+  if(topo !== 'rtr'){
+    const hosts = [
+      { id:'A', x:120, y:44, p:'p1', vlan:10 },
+      { id:'B', x:280, y:44, p:'p2', vlan:10 },
+      { id:'C', x:440, y:44, p:'p3', vlan:10 },
+      { id:'D', x:120, y:216, p:'p4', vlan:20 },
+      { id:'E', x:280, y:216, p:'p5', vlan:20 },
+      { id:'F', x:440, y:216, p:'p6', vlan:20 }
+    ];
+    const cx = 280, cy = 130;
+    const devLbl = topo==='hub' ? 'HUB (L1)' : (topo==='vlan' ? 'SWITCH L2 (VLAN 10 | 20)' : 'SWITCH L2');
+
+    let halos = '';
+    if(act === 'dom'){
+      if(topo === 'hub'){
+        halos = `
+          <rect x="64" y="12" width="432" height="236" rx="18" fill="var(--or)" fill-opacity=".08" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>
+          <rect x="74" y="20" width="412" height="220" rx="14" fill="var(--co)" fill-opacity=".07" stroke="var(--co)" stroke-width="2"/>
+          <text x="86" y="135" font-size="11.5" font-weight="700" fill="var(--co)">1 dom. colisión</text>
+          <text x="380" y="135" font-size="11.5" font-weight="700" fill="var(--or)">1 dom. broadcast</text>
+        `;
+      } else if(topo === 'sw'){
+        halos = `
+          <rect x="64" y="12" width="432" height="236" rx="18" fill="var(--or)" fill-opacity=".07" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="488" y="134" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--or)">1 dom. broadcast</text>
+        `;
+      } else {
+        halos = `
+          <rect x="64" y="10" width="432" height="104" rx="14" fill="var(--or)" fill-opacity=".09" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="486" y="28" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--or)">Broadcast VLAN 10</text>
+          <rect x="64" y="146" width="432" height="104" rx="14" fill="var(--purp)" fill-opacity=".09" stroke="var(--purp)" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="486" y="242" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--purp)">Broadcast VLAN 20</text>
+        `;
+      }
+    }
+
+    const lines = hosts.map(h=>{
+      let stroke = 'var(--line)', sw = 2.5, dash = '';
+      if(act === 'bcast'){
+        const hit = topo !== 'vlan' || h.vlan === 10;
+        if(h.id === 'A'){ stroke = 'var(--or)'; sw = 4; }
+        else if(hit){ stroke = 'var(--or)'; sw = 3.2; dash = '6 3'; }
+      } else if(act === 'uni'){
+        if(topo === 'hub'){
+          stroke = 'var(--or)'; sw = 3; dash = (h.id==='A'||h.id==='D')?'':'5 3';
+        } else {
+          if(h.id==='A'||h.id==='B'){ stroke = 'var(--co)'; sw = 3.6; }
+          if(h.id==='D'||h.id==='E'){ stroke = 'var(--ok)'; sw = 3.6; }
+        }
+      } else if(act === 'dom'){
+        if(topo !== 'hub'){ stroke = 'var(--co)'; sw = 4; }
+      }
+      const mx = (h.x + cx)/2, my = (h.y + cy)/2;
+      const colBadge = (act==='dom' && topo!=='hub')
+        ? `<circle cx="${mx}" cy="${my}" r="9" fill="var(--co)"/><text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${h.p.slice(1)}</text>`
+        : '';
+      return `<line x1="${h.x}" y1="${h.y}" x2="${cx}" y2="${cy}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${dash}"/>${colBadge}`;
+    }).join('');
+
+    const nodes = hosts.map(h=>{
+      let fill = 'var(--card)', tc = 'var(--ink)', bd = 'var(--line)';
+      if(act === 'bcast'){
+        const hit = topo !== 'vlan' || h.vlan === 10;
+        if(h.id === 'A'){ fill = 'var(--or)'; tc = '#fff'; bd = 'var(--or)'; }
+        else if(hit){ fill = 'var(--or-soft)'; tc = 'var(--or)'; bd = 'var(--or)'; }
+      } else if(act === 'uni'){
+        if(topo === 'hub' && (h.id==='A'||h.id==='D')){ fill = 'var(--or)'; tc = '#fff'; bd = 'var(--or)'; }
+        else if(topo !== 'hub' && (h.id==='A'||h.id==='B')){ fill = 'var(--co)'; tc = '#fff'; bd = 'var(--co)'; }
+        else if(topo !== 'hub' && (h.id==='D'||h.id==='E')){ fill = 'var(--ok)'; tc = '#fff'; bd = 'var(--ok)'; }
+      }
+      const vtag = topo==='vlan'
+        ? `<text x="${h.x}" y="${h.y<130?h.y-24:h.y+33}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${h.vlan===10?'var(--or)':'var(--purp)'}">VLAN ${h.vlan}</text>`
+        : '';
+      return `<g>
+        <circle cx="${h.x}" cy="${h.y}" r="18" fill="${fill}" stroke="${bd}" stroke-width="2.2"/>
+        <text x="${h.x}" y="${h.y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${tc}">${h.id}</text>
+        ${vtag}
+      </g>`;
+    }).join('');
+
+    const centerExtra = (act==='uni' && topo==='hub')
+      ? `<text x="${cx}" y="${cy-26}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--or)">💥 COLISIÓN (A y D hablan a la vez)</text>`
+      : (act==='bcast' && topo==='vlan')
+        ? `<text x="${cx}" y="${cy+34}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--purp)">⛔ Bloqueado hacia VLAN 20</text>`
+        : '';
+
+    $('#stage').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama de red">
+      ${halos}
+      ${lines}
+      <rect x="${cx-92}" y="${cy-20}" width="184" height="40" rx="10" fill="${topo==='hub'?'var(--mute)':'var(--co)'}"/>
+      <text x="${cx}" y="${cy+5}" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">${devLbl}</text>
+      ${nodes}
+      ${centerExtra}
+    </svg>`;
+  } else {
+    // Topología con Router: LAN 1 (A,B,C -> SW1) -- RTR -- LAN 2 (SW2 -> D,E,F)
+    const leftH = [{id:'A',x:62,y:52},{id:'B',x:62,y:130},{id:'C',x:62,y:208}];
+    const rightH = [{id:'D',x:498,y:52},{id:'E',x:498,y:130},{id:'F',x:498,y:208}];
+    const sw1 = {x:168,y:130}, rtr = {x:280,y:130}, sw2 = {x:392,y:130};
+
+    let halos = '';
+    if(act === 'dom'){
+      halos = `
+        <rect x="26" y="18" width="218" height="224" rx="16" fill="var(--or)" fill-opacity=".08" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="135" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--or)">Broadcast LAN 1</text>
+        <rect x="316" y="18" width="218" height="224" rx="16" fill="var(--purp)" fill-opacity=".08" stroke="var(--purp)" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="425" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--purp)">Broadcast LAN 2</text>
+      `;
+    }
+
+    const ln = (x1,y1,x2,y2,st,sw,da='') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${st}" stroke-width="${sw}" stroke-dasharray="${da}"/>`;
+    let lines = '';
+    for(const h of leftH){
+      let st='var(--line)', sw=2.4, da='';
+      if(act==='bcast'){ st='var(--or)'; sw=h.id==='A'?3.8:3; da=h.id==='A'?'':'5 3'; }
+      else if(act==='uni' && (h.id==='A'||h.id==='B')){ st='var(--co)'; sw=3.5; }
+      else if(act==='dom'){ st='var(--co)'; sw=3.5; }
+      lines += ln(h.x,h.y,sw1.x,sw1.y,st,sw,da);
+    }
+    for(const h of rightH){
+      let st='var(--line)', sw=2.4, da='';
+      if(act==='uni' && h.id==='D'){ st='var(--ok)'; sw=3.5; da='5 3'; }
+      else if(act==='dom'){ st='var(--co)'; sw=3.5; }
+      lines += ln(sw2.x,sw2.y,h.x,h.y,st,sw,da);
+    }
+    // Enlaces SW1-RTR y RTR-SW2
+    lines += ln(sw1.x,sw1.y,rtr.x,rtr.y, act==='bcast'?'var(--or)':(act==='dom'?'var(--co)':'var(--ok)'), act==='uni'?3.5:3, act==='bcast'?'5 3':'');
+    lines += ln(rtr.x,rtr.y,sw2.x,sw2.y, act==='uni'?'var(--ok)':(act==='dom'?'var(--co)':'var(--line)'), act==='uni'?3.5:2.5, act==='uni'?'5 3':'');
+
+    const drawH = (h, side) => {
+      let fill='var(--card)', tc='var(--ink)', bd='var(--line)';
+      if(act==='bcast' && side==='L'){
+        fill = h.id==='A'?'var(--or)':'var(--or-soft)';
+        tc = h.id==='A'?'#fff':'var(--or)';
+        bd = 'var(--or)';
+      } else if(act==='uni'){
+        if(h.id==='A'||h.id==='B'){ fill='var(--co)'; tc='#fff'; bd='var(--co)'; }
+        if(h.id==='D'){ fill='var(--ok)'; tc='#fff'; bd='var(--ok)'; }
+      }
+      return `<g><circle cx="${h.x}" cy="${h.y}" r="17" fill="${fill}" stroke="${bd}" stroke-width="2.2"/>
+        <text x="${h.x}" y="${h.y+5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${tc}">${h.id}</text></g>`;
+    };
+
+    const note = act==='bcast'
+      ? `<text x="${rtr.x}" y="${rtr.y+44}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--or)">⛔ Router FRENA broadcast L2</text>`
+      : (act==='uni'
+          ? `<text x="${rtr.x}" y="${rtr.y+44}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">A → D rutea por IP (TTL−1)</text>`
+          : `<text x="${rtr.x}" y="${rtr.y+44}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--co)">8 cables = 8 dom. colisión</text>`);
+
+    $('#stage').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dos LANs unidas por router">
+      ${halos}
+      ${lines}
+      <rect x="${sw1.x-34}" y="${sw1.y-18}" width="68" height="36" rx="8" fill="var(--co)"/>
+      <text x="${sw1.x}" y="${sw1.y+4}" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">SW 1</text>
+      <circle cx="${rtr.x}" cy="${rtr.y}" r="24" fill="var(--or)"/>
+      <text x="${rtr.x}" y="${rtr.y-2}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">ROUTER</text>
+      <text x="${rtr.x}" y="${rtr.y+11}" text-anchor="middle" fill="#fff" font-size="10" font-weight="600">(L3)</text>
+      <rect x="${sw2.x-34}" y="${sw2.y-18}" width="68" height="36" rx="8" fill="var(--co)"/>
+      <text x="${sw2.x}" y="${sw2.y+4}" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">SW 2</text>
+      ${leftH.map(h=>drawH(h,'L')).join('')}
+      ${rightH.map(h=>drawH(h,'R')).join('')}
+      ${note}
+    </svg>`;
+  }
+}
+
+function render(){
+  const c = CFG[topo];
+  $('#cCol').textContent = c.col;
+  $('#cBcast').textContent = c.bcast;
+
+  const map = {
+    bcast: [c.bcastT, c.bcastP, c.bcastK],
+    uni:   [c.uniT,   c.uniP,   c.uniK],
+    dom:   [c.domT,   c.domP,   c.domK]
+  };
+  const [t, p, k] = map[act];
+  $('#exTitle').textContent = t;
+  $('#exBody').innerHTML = p;
+  $('#exKey').innerHTML = k;
+
+  $('#legend').innerHTML = act==='dom'
+    ? `<span><i class="dot" style="background:var(--co)"></i>Dominio de colisión</span><span><i class="dot" style="background:var(--or)"></i>Dominio de broadcast (LAN 1 / VLAN 10)</span><span><i class="dot" style="background:var(--purp)"></i>Dominio de broadcast (LAN 2 / VLAN 20)</span>`
+    : (act==='bcast'
+        ? `<span><i class="dot" style="background:var(--or)"></i>Tráfico broadcast (ARP) desde A</span><span><i class="dot" style="background:var(--line)"></i>Sin tráfico (aislado)</span>`
+        : `<span><i class="dot" style="background:var(--co)"></i>Flujo A → B</span><span><i class="dot" style="background:var(--ok)"></i>Flujo paralelo / ruteado</span>`);
+
+  drawSVG();
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click', ()=>{
+  topo = b.dataset.t;
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  render();
+}));
+
+document.querySelectorAll('.abtn').forEach(b=>b.addEventListener('click', ()=>{
+  act = b.dataset.a;
+  document.querySelectorAll('.abtn').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  render();
+}));
+
+/* Tema compartido */
+const KEY='redes-theme', TH=['auto','light','dark'], LB={auto:'Tema: auto',light:'Tema: claro',dark:'Tema: oscuro'};
+let ti=0;
+try{const s=localStorage.getItem(KEY);if(s==='light')ti=1;else if(s==='dark')ti=2;}catch(e){}
+function applyTheme(){
+  const t=TH[ti];
+  if(t==='auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme',t);
+  $('#themeBtn').textContent=LB[t];
+  try{if(t==='auto')localStorage.removeItem(KEY);else localStorage.setItem(KEY,t);}catch(e){}
+}
+$('#themeBtn').addEventListener('click',()=>{ti=(ti+1)%3;applyTheme();});
+applyTheme();
+
+render();
+}
+</script>
+</body>
+</html>

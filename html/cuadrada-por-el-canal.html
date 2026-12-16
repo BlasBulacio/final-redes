@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuadrada por el canal</title>
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -85,12 +86,19 @@ svg text.hot{fill:var(--rx);font-weight:700;font-size:15px}
 .model p{max-width:none}
 .warn{border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
 .note{font-size:14px;color:var(--muted);margin-top:18px}
+.themebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.home-link{display:inline-flex;align-items:center;gap:5px;font:600 13px "IBM Plex Sans",sans-serif;padding:6px 10px;min-height:34px;border-radius:7px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);text-decoration:none;white-space:nowrap}
+.home-link:hover{border-color:var(--muted)}
+.theme-btn{font:500 13px "IBM Plex Sans",sans-serif;padding:6px 10px;min-height:34px;border-radius:7px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.theme-btn:hover{border-color:var(--muted)}
+.theme-btn:focus-visible{outline:2px solid var(--rx);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
 <section class="band">
 <div class="wrap">
+<div class="themebar"><a class="home-link" href="../index.html">← Inicio</a><button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button></div>
 <div class="top">
 <div>
 <h1>Por un canal de 15 kHz, una onda cuadrada de 10 kHz llega como una senoide</h1>
@@ -401,6 +409,11 @@ const ro = new ResizeObserver(entries => {
 figs.forEach(([id]) => ro.observe(byId(id)));
 render();
 }
+</script>
+<script>
+(()=>{const b=document.getElementById('themeBtn'),T=['auto','light','dark'];let i=0;try{i=Math.max(0,T.indexOf(localStorage.getItem('redes-theme')||'auto'))}catch(e){}
+const apply=()=>{const t=T[i];if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);b.textContent='Tema: '+(t==='auto'?'auto':t==='light'?'claro':'oscuro');try{localStorage.setItem('redes-theme',t)}catch(e){}};
+b.addEventListener('click',()=>{i=(i+1)%T.length;apply()});apply()})();
 </script>
 </body>
 </html>

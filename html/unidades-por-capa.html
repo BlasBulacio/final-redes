@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unidades por capa — Final Redes</title>
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);
+  --ink:light-dark(#0b0f1e,#e7eaf6);
+  --mute:light-dark(#4a5170,#9aa3c4);
+  --co:light-dark(#1240e0,#5b7dff);
+  --pale:light-dark(#eef2ff,#141b36);
+  --line:light-dark(#cfd7f5,#26305a);
+  --or:#ff5a1f;
+  --or-bg:light-dark(#fff3ee,#2b1710);
+  --card:light-dark(#ffffff,#0f1430);
+  --code:light-dark(#f1f4ff,#172042);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0;font-weight:700}
+h2{font-size:20px;line-height:1.2;margin:0}
+.band{padding-block:clamp(18px,2.8vw,32px);padding-left:max(4.5vw,16px);padding-right:max(4.5vw,16px)}
+.in{max-width:1120px;margin:0 auto}
+
+.top{background:#1240e0;color:#fff;padding-bottom:20px}
+.top p{margin:6px 0 0;color:#dfe6ff;max-width:64ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.bar input{font:15px Inter,sans-serif;padding:9px 13px;border-radius:8px;border:1px solid #6f8cff;background:#0d30b0;color:#fff;width:min(300px,100%);min-height:40px}
+.bar input::placeholder{color:#b9c6ff}
+.btn{font:500 14px Inter,sans-serif;padding:8px 13px;min-height:40px;border:1px solid #6f8cff;border-radius:8px;background:transparent;color:#dfe6ff;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#0d30b0}
+.btn[aria-pressed=true]{background:#fff;color:#1240e0;border-color:#fff;font-weight:600}
+.btn.hot[aria-pressed=true]{background:var(--or);color:#fff;border-color:var(--or)}
+.home-link{display:inline-flex;align-items:center;gap:6px;font:600 13.5px "Space Grotesk",Inter,sans-serif;color:#dfe6ff;text-decoration:none;padding:6px 11px;border:1px solid #6f8cff;border-radius:8px;margin-bottom:10px}
+.home-link:hover{background:#0d30b0;color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+.pill{font:600 13.5px "Space Grotesk",sans-serif;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pill:hover{border-color:var(--co)}
+.pill[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+
+.sec{margin-bottom:24px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.sec-hd{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--pale);border-bottom:1px solid var(--line)}
+.tag{font:700 12px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:var(--co);padding:3px 8px;border-radius:6px;white-space:nowrap}
+
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{font:600 12.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:var(--card)}
+.mag{font-weight:600}
+.sym{font-family:"Space Grotesk",ui-monospace,monospace;font-size:13.5px;color:var(--co);background:var(--code);padding:2px 7px;border-radius:5px;white-space:nowrap}
+.unit-cell{white-space:nowrap}
+.unit-pill{display:inline-block;font:700 14px "Space Grotesk",sans-serif;color:var(--co);background:var(--pale);border:1px solid var(--line);padding:3px 9px;border-radius:7px}
+.note{color:var(--mute);font-size:13.5px}
+.note b{color:var(--ink);font-weight:600}
+.ojo{display:inline-block;margin-left:6px;font:600 11.5px "Space Grotesk",sans-serif;color:var(--or);background:var(--or-bg);padding:1px 6px;border-radius:5px;vertical-align:1px}
+
+/* Modo test: oculta la unidad hasta hacer click */
+.quiz tr:not(.rev) .unit-pill{display:none}
+.rev-btn{display:none;font:600 13px Inter,sans-serif;padding:4px 10px;border-radius:6px;border:1px dashed var(--co);background:transparent;color:var(--co);cursor:pointer}
+.quiz tr:not(.rev) .rev-btn{display:inline-block}
+
+/* Conversión rápida al pie */
+.alt{background:var(--pale)}
+.conv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.conv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:14px}
+.conv b{display:block;font-family:"Space Grotesk",sans-serif;color:var(--co);margin-bottom:2px}
+.empty{text-align:center;padding:30px;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+footer{font-size:13px;color:var(--mute)}
+
+@media(max-width:740px){
+  thead{display:none}
+  tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+  td{border:0;padding:0}
+  td.sym-col{grid-column:1;justify-self:start}
+  td.unit-cell{grid-column:2;grid-row:1/3;align-self:center}
+  td.note{grid-column:1/3;margin-top:4px}
+}
+@media print{
+  .bar,.pills,.rev-btn{display:none!important}
+  .quiz tr .unit-pill{display:inline-block!important}
+  .top{background:#fff;color:#000;border-bottom:2px solid #1240e0;padding-block:10px}
+  .top p{color:#333}
+  .sec{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="top band">
+  <div class="in">
+    <a class="home-link" href="../index.html">← Inicio</a>
+    <h1>Unidades de medición, capa por capa</h1>
+    <p>Solo las magnitudes y unidades que importan para el final de Teoría de las Comunicaciones (UBA). Sin teoría larga.</p>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Buscar: Hz, bps, saltos, RTT, Shannon…" aria-label="Buscar magnitud o unidad">
+      <button type="button" class="btn hot" id="quizBtn" aria-pressed="false">Modo test (tapar unidades)</button>
+      <button type="button" class="btn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in">
+    <nav class="pills" id="pills" aria-label="Filtrar por capa"></nav>
+    <div id="out"></div>
+  </div>
+</main>
+
+<section class="band alt">
+  <div class="in">
+    <h2>Conversiones rápidas que salen siempre</h2>
+    <div class="conv">
+      <div><b>Bits ↔ Bytes</b>1 Byte = 8 bits · 1000 Mbps = 125 MB/s · 100 Mbps = 12,5 MB/s</div>
+      <div><b>dB ↔ S/N lineal (Shannon)</b>S/N = 10^(dB/10) · 30 dB = 1000 · 20 dB = 100 · +3 dB ≈ ×2</div>
+      <div><b>Tiempo ↔ Frecuencia</b>T = 1/f · 1 ms = 10⁻³ s · 1 µs = 10⁻⁶ s · 8 kHz → 125 µs</div>
+      <div><b>Propagación</b>v ≈ 2×10⁸ m/s (cobre/fibra) → 5 µs/km · aire ≈ 3×10⁸ m/s</div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">Ayudamemoria de unidades para el final (UBA — Castro / Righetti). Usá “Modo test” para practicar antes de rendir.</div>
+</footer>
+
+<script>
+{
+const LAYERS = [
+  {
+    id:'ti', tag:'Teoría Inf.', title:'Teoría de la Información',
+    rows:[
+      ['Información de un símbolo','I(sᵢ)','bits','I = log₂(1/pᵢ) · pᵢ es adimensional'],
+      ['Entropía de la fuente','H(S)','bits / símbolo','H = Σ pᵢ·log₂(1/pᵢ)'],
+      ['Longitud media de código','L̄','dígitos bin / símbolo','Siempre L̄ ≥ H(S) (o bits/símbolo)'],
+      ['Período entre símbolos','Tₛ','s / símbolo','H(S) / Tₛ queda en bits/s'],
+      ['Capacidad en 2.º teorema','C (en H/Tₛ ≤ C/T_c)','bits / uso de canal','T_c en s/uso → C/T_c en bits/s','ojo'],
+      ['Entropía de clave / mensaje','H(K), H(M)','bits','One-time pad: H(K) ≥ H(M)']
+    ]
+  },
+  {
+    id:'l1', tag:'Capa 1', title:'Nivel Físico',
+    rows:[
+      ['Ancho de banda del medio','B','Hz (kHz, MHz)','Rango f_sup − f_inf · NO es bps','ojo'],
+      ['Capacidad de Shannon','C','bits / s (bps)','C = B·log₂(1 + S/N)'],
+      ['Relación señal / ruido','S/N (SNR)','adimensional (W/W) o dB','En Shannon va lineal: 10^(dB/10)','ojo'],
+      ['Tasa de símbolos (Nyquist)','2B','baudios (símbolos / s)','Sin ruido: C = 2B·log₂(M) en bps'],
+      ['Frecuencia de muestreo','fₛ','muestras / s (Hz)','Nyquist: fₛ > 2·f_max (voz: 8.000 muestras/s)'],
+      ['Resolución de cuantización','n','bits / muestra','2ⁿ niveles (telefonía: 8 · CD: 16)'],
+      ['Tasa PCM / troncal E1','R = fₛ · n','bits / s (bps)','DS0 = 64 kbps · E1 = 32×64k = 2,048 Mbps'],
+      ['Relación señal/ruido cuant.','SQNR','dB','≈ 6,02·n + 1,76 dB (~6 dB por bit)'],
+      ['Amplitud de onda (Fourier)','A','Volts (V)','1.º armónico cuadrada: pico (4/π)·A en V'],
+      ['Frecuencia / armónicos','f, 3f, 5f…','Hz','Período T = 1/f en segundos (s)']
+    ]
+  },
+  {
+    id:'l2', tag:'Capa 2', title:'Enlace y Acceso Múltiple',
+    rows:[
+      ['Distancia del enlace','d','metros (m / km)','Usada en T_prop = d / v_prop'],
+      ['Velocidad de propagación','v_prop','m / s','≈ 2×10⁸ m/s (2/3 c) en cobre/fibra · NO c','ojo'],
+      ['Tiempo de transmisión','T_tx','segundos (s, ms, µs)','T_tx = tamaño [bits] / tasa [bps]'],
+      ['Tiempo de propagación','T_prop','segundos (s, ms, µs)','T_prop = d [m] / v_prop [m/s]'],
+      ['Tiempo de encolado y procesamiento','T_cola, T_proc','segundos (s, ms, µs)','En routers · T_cola causa jitter; T_proc casi despreciable'],
+      ['Delay (latencia) y Round-Trip Time','Delay, RTT','segundos (s, ms)','Delay = Σ(T_tx + T_prop + T_cola + T_proc) · RTT = ida + vuelta'],
+      ['Producto Delay × BW','BDP = C · RTT','bits (o bytes)','Bits "en vuelo" para llenar el caño'],
+      ['Ventana deslizante','W','bits (o bytes / tramas)','En T < W/C: W en bits, C en bps, T en s'],
+      ['Trama mínima Ethernet','CSMA/CD','bytes (64 B = 512 bits)','Cubre 2·T_prop para detectar colisión'],
+      ['Espacios WiFi / Slot Ethernet','SIFS, DIFS, slot','microsegundos (µs)','SIFS < PIFS < DIFS · Ethernet 10M: 51,2 µs'],
+      ['Dirección MAC','MAC','bits (48 bits = 6 B)','Identificador de interfaz en L2'],
+      ['Tag VLAN 802.1Q / VLAN ID','802.1Q','4 bytes / 12 bits','Hasta 4094 VLANs']
+    ]
+  },
+  {
+    id:'l3', tag:'Capa 3', title:'Red (IP, Ruteo y RED)',
+    rows:[
+      ['Dirección IPv4 / IPv6','IP','bits (32 / 128 bits)','Máscara / prefijo CIDR en bits (/24)'],
+      ['MTU (tamaño máx. datagrama)','MTU','bytes','Ethernet: 1500 B (header IP + datos)'],
+      ['Fragment Offset (IPv4)','Offset','bloques de 8 bytes','Datos por fragmento múltiplo de 8 B','ojo'],
+      ['TTL en IPv4','TTL','saltos (hops)','Decrece 1 por router · NO es tiempo','ojo'],
+      ['Métrica de RIP','costo RIP','saltos','Máx. 15 saltos · 16 = ∞'],
+      ['Cola promedio / umbrales RED','AvgLen, Min, Max','paquetes (o bytes)','Prob. de descarte P: adimensional [0, 1]']
+    ]
+  },
+  {
+    id:'l4', tag:'Capa 4', title:'Transporte (TCP / UDP) y Performance',
+    rows:[
+      ['Puerto TCP / UDP','port','bits (16 bits)','Rango 0 a 65535'],
+      ['Maximum Segment Size','MSS','bytes','MTU − 20 − 20 = 1460 B en Ethernet'],
+      ['Nro. de secuencia y ACK','seq / ack','bytes','TCP numera bytes, no segmentos'],
+      ['Ventanas TCP','cwnd, rwnd, ssthresh','bytes (o MSS)','Campo 16 bits = 64 KB (c/ Scale hasta 1 GB)'],
+      ['Estimación de timeout TCP','SRTT, RTTVAR, RTO','segundos (s / ms)','RTO = SRTT + 4·RTTVAR · α, β adimensionales'],
+      ['Vida máx. segmento / cierre','MSL / TIME_WAIT','segundos / minutos','TIME_WAIT = 2·MSL (típico 1 a 4 min)'],
+      ['Probabilidad de pérdida','p (Mathis)','adimensional [0, 1]','1 pérdida cada 1/p paquetes (ej. 10⁻⁴)'],
+      ['Throughput TCP (Mathis)','BW = MSS·C / (RTT·√p)','bits/s o bytes/s','C ≈ 1,22 adim. · si MSS va en B, ×8 para bps','ojo'],
+      ['Índice de equidad de Jain','f','adimensional [1/n, 1]','TCP converge a 1 (reparto parejo)']
+    ]
+  },
+  {
+    id:'l7', tag:'Capa 5–7', title:'Aplicación y Seguridad',
+    rows:[
+      ['TTL en caché DNS','TTL (DNS)','segundos (s)','Sí es tiempo (distinto al TTL de IP)','ojo'],
+      ['Claves simétricas / asimétricas','K, RSA','bits','AES: 128–256 bits · RSA: ≥ 2048 bits'],
+      ['Resumen criptográfico','Hash (SHA-256)','bits','Longitud fija (MD5 128 · SHA-1 160 · SHA-256 256)']
+    ]
+  }
+];
+
+const $=s=>document.querySelector(s);
+let active='all', quiz=false, query='';
+
+function renderPills(){
+  const mk=(id,lbl)=>`<button type="button" class="pill" data-id="${id}" aria-pressed="${active===id}">${lbl}</button>`;
+  $('#pills').innerHTML=mk('all','Todas')+LAYERS.map(l=>mk(l.id,l.tag)).join('');
+}
+
+function render(){
+  document.body.classList.toggle('quiz',quiz);
+  let html='', count=0;
+  for(const l of LAYERS){
+    if(active!=='all' && l.id!==active) continue;
+    const rows=l.rows.filter(r=>{
+      if(!query) return true;
+      const hay=[l.tag,l.title,...r].join(' ').toLowerCase();
+      return query.split(/\s+/).every(w=>hay.includes(w));
+    });
+    if(!rows.length) continue;
+    count+=rows.length;
+    html+=`<section class="sec">
+      <div class="sec-hd"><span class="tag">${l.tag}</span><h2>${l.title}</h2></div>
+      <table>
+        <thead><tr><th>Magnitud</th><th>Símbolo</th><th>Unidad</th><th>Fórmula / referencia</th></tr></thead>
+        <tbody>
+          ${rows.map(r=>`<tr>
+            <td class="mag">${r[0]}</td>
+            <td class="sym-col"><span class="sym">${r[1]}</span></td>
+            <td class="unit-cell"><span class="unit-pill">${r[2]}</span><button type="button" class="rev-btn">Ver unidad</button></td>
+            <td class="note">${r[3]}${r[4]?'<span class="ojo">Trampa</span>':''}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </section>`;
+  }
+  $('#out').innerHTML=count?html:`<div class="empty">Nada coincide con “${query}”.</div>`;
+}
+
+$('#pills').addEventListener('click',e=>{
+  const b=e.target.closest('.pill');
+  if(!b) return;
+  active=b.dataset.id;
+  renderPills();
+  render();
+});
+
+$('#out').addEventListener('click',e=>{
+  const b=e.target.closest('.rev-btn');
+  if(!b) return;
+  b.closest('tr').classList.add('rev');
+});
+
+$('#q').addEventListener('input',e=>{
+  query=e.target.value.trim().toLowerCase();
+  render();
+});
+
+$('#quizBtn').addEventListener('click',e=>{
+  quiz=!quiz;
+  e.currentTarget.setAttribute('aria-pressed',String(quiz));
+  e.currentTarget.textContent=quiz?'Mostrar todas las unidades':'Modo test (tapar unidades)';
+  render();
+});
+
+// Tema compartido con el resto del repo
+const KEY_THEME='redes-theme';
+const THEMES=['auto','light','dark'];
+const LBL={auto:'Tema: auto',light:'Tema: claro',dark:'Tema: oscuro'};
+let ti=0;
+try{const s=localStorage.getItem(KEY_THEME);if(s==='light')ti=1;else if(s==='dark')ti=2;}catch(e){}
+function applyTheme(){
+  const t=THEMES[ti];
+  if(t==='auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme',t);
+  $('#themeBtn').textContent=LBL[t];
+  try{if(t==='auto')localStorage.removeItem(KEY_THEME);else localStorage.setItem(KEY_THEME,t);}catch(e){}
+}
+$('#themeBtn').addEventListener('click',()=>{ti=(ti+1)%3;applyTheme();});
+applyTheme();
+
+renderPills();
+render();
+}
+</script>
+</body>
+</html>

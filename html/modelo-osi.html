@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modelo OSI interactivo</title>
 <meta name="claude:search" content="Mapa interactivo del modelo OSI para estudiar un final de redes: se elige una de las siete capas y se ven sus temas, fórmulas, preguntas de práctica y mecanismos de seguridad. Incluye qué capas implementa cada dispositivo, una animación de encapsulamiento, buscador y marcas de temas estudiados. Se parece a una hoja de datos técnica en azul cobalto.">
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +38,10 @@ h3{font-size:20px;margin:0}
 .prog{margin-left:auto;font:600 15px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:10px}
 .prog i{display:block;width:120px;height:8px;background:#0d30b0;border-radius:4px;overflow:hidden}
 .prog i b{display:block;height:100%;background:var(--or)}
+.theme-btn{font:500 15px Inter,sans-serif;padding:10px 14px;min-height:44px;border:1px solid #6f8cff;border-radius:8px;background:transparent;color:#dfe6ff;cursor:pointer;white-space:nowrap}
+.theme-btn:hover{background:#0d30b0}
+.home-link{display:inline-flex;align-items:center;gap:6px;font:600 14px "Space Grotesk",Inter,sans-serif;color:#dfe6ff;text-decoration:none;padding:6px 11px;border:1px solid #6f8cff;border-radius:8px;margin-bottom:12px}
+.home-link:hover{background:#0d30b0;color:#fff}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 .stack{position:sticky;top:16px;display:grid;gap:6px}
@@ -126,6 +131,7 @@ footer{font-size:14px;color:var(--mute)}
 <body>
 <header class="top band">
  <div class="in">
+  <a class="home-link" href="../index.html">← Inicio</a>
   <h1>Modelo OSI, capa por capa</h1>
   <p>Las siete capas con los temas que vimos en Teoría de las Comunicaciones. Elegí una capa, abrí cada tema y marcá lo que ya repasaste.</p>
   <div class="bar">
@@ -134,7 +140,7 @@ footer{font-size:14px;color:var(--mute)}
     <button id="m-osi" aria-pressed="true">OSI (7 capas)</button>
     <button id="m-tcp" aria-pressed="false">TCP/IP (4 capas)</button>
    </div>
-   <div class="prog sg"><span id="pt">0 de 0 temas</span><i><b id="pb" style="width:0"></b></i></div>
+   <div class="prog sg"><span id="pt">0 de 0 temas</span><i><b id="pb" style="width:0"></b></i></div><button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
   </div>
  </div>
 </header>
@@ -347,6 +353,11 @@ const fromHash=()=>{const m=location.hash.match(/^#capa-([1-7])$/);if(m)go(+m[1]
 window.addEventListener('hashchange',fromHash);
 fromHash();all();enc();
 }
+</script>
+<script>
+(()=>{const b=document.getElementById('themeBtn'),T=['auto','light','dark'];let i=0;try{i=Math.max(0,T.indexOf(localStorage.getItem('redes-theme')||'auto'))}catch(e){}
+const apply=()=>{const t=T[i];if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);b.textContent='Tema: '+(t==='auto'?'auto':t==='light'?'claro':'oscuro');try{localStorage.setItem('redes-theme',t)}catch(e){}};
+b.addEventListener('click',()=>{i=(i+1)%T.length;apply()});apply()})();
 </script>
 </body>
 </html>

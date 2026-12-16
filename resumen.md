@@ -1866,6 +1866,31 @@ $$MSS = MTU - \text{header IP} - \text{header TCP} = 1500 - 20 - 20 = 1460 \text
   - Primer segmento de datos: `seq=1001`, con 500 bytes. B responde `ACK=1501`.
   - Segundo: `seq=1501`, 500 bytes. B responde `ACK=2001`.
   - Si se pierde el de `seq=1501` y llega el siguiente (`seq=2001`), B vuelve a mandar **`ACK=1501`**. Es un **ACK duplicado**: "sigo esperando el 1501".
+
+```mermaid
+sequenceDiagram
+    participant A as Host A (ISN = 1000)
+    participant B as Host B (ISN = 5000)
+
+    Note over A,B: 3-way handshake
+    A->>B: 1. SYN, seq=1000 (SYN consume 1 número)
+    B-->>A: 2. SYN+ACK, seq=5000, ack=1001
+    A->>B: 3. ACK, seq=1001, ack=5001 (ACK puro consume 0)
+
+    Note over A,B: Transferencia de datos (A sigue en seq=1001)
+    A->>B: seq=1001 · 500 B (bytes 1001–1500)
+    B-->>A: ACK=1501 (próximo byte esperado)
+
+    alt Caso normal
+        A->>B: seq=1501 · 500 B (bytes 1501–2000)
+        B-->>A: ACK=2001
+    else Se pierde seq=1501
+        A-xB: seq=1501 · 500 B (se pierde)
+        A->>B: seq=2001 · 500 B (bytes 2001–2500)
+        Note right of B: Hueco en 1501–2000
+        B-->>A: ACK=1501 (ACK duplicado — sigo esperando el 1501)
+    end
+```
 - **ISN** (*Initial Sequence Number*): **cada lado elige el suyo** y lo manda en su SYN, y el otro lo confirma con `ACK = ISN + 1`. Hay dos numeraciones independientes, una por sentido.
 - **¿Por qué no arrancar en 0?**
   1. Para no confundir segmentos viejos de una **conexión anterior con la misma 4-tupla**, que todavía anden dando vueltas por la red, con los de la conexión nueva.

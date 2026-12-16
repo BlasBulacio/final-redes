@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congestión y TCP — Guía interactiva de final</title>
+<script>try{const t=localStorage.getItem('redes-theme')||localStorage.getItem('cong-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study aid: clear, exact, calm (matching cuadrada-por-el-canal.html)
+   IDEA a technical lab bench for Congestion & TCP: 5 progressive sections with live SVG instruments
+   COLOUR white paper / night ink, vermilion red-orange for congestion/action, cobalt for control/cwnd,
+          highlighter yellow for warning/thresholds, emerald for safe/fair
+   TYPE IBM Plex Sans 700 titles + 400 text + IBM Plex Mono for formulas & metrics */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#12161b);
+  --ink:light-dark(#14181d,#e9edf1);
+  --muted:light-dark(#56606b,#9ea9b5);
+  --grid:light-dark(#e7ebef,#242c35);
+  --rule:light-dark(#d5dbe1,#2f3843);
+  --panel:light-dark(#f5f6f7,#181e25);
+  --panel2:light-dark(#fbfcfd,#141920);
+  --band:light-dark(#fff2b8,#3a3214);
+  --bandEdge:light-dark(#d9a800,#d4ae33);
+  --rx:light-dark(#d93a22,#ff6d50);
+  --rxSoft:light-dark(#fdebe8,#351c18);
+  --blue:light-dark(#195bb5,#60a5ff);
+  --blueSoft:light-dark(#eaf2fc,#16263b);
+  --green:light-dark(#177a47,#47cf8a);
+  --greenSoft:light-dark(#e7f6ee,#142c21);
+  --cut:light-dark(#b4bcc5,#5d6773);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:68px}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow-x:clip;
+}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.band{padding-block:clamp(28px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band.alt{background:var(--panel2);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.wrap{max-width:1240px;margin:0 auto}
+
+/* Top sticky nav */
+.topnav{
+  position:sticky;top:0;z-index:40;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--rule);
+  padding:8px max(5vw,16px);
+}
+.topnav-in{
+  max-width:1240px;margin:0 auto;
+  display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
+}
+.brand{font-weight:700;font-size:15px;letter-spacing:-.01em;margin-right:4px;white-space:nowrap}
+.navlinks{display:flex;gap:3px;flex-wrap:nowrap;flex:1;overflow-x:auto;scrollbar-width:none}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{
+  flex:0 0 auto;
+  font-size:13.5px;font-weight:600;color:var(--muted);text-decoration:none;
+  padding:6px 9px;border-radius:7px;white-space:nowrap;
+}
+.navlinks a:hover,.navlinks a.active{color:var(--ink);background:var(--panel)}
+.navlinks a.active{box-shadow:inset 0 0 0 1px var(--rule)}
+.theme-btn{
+  font:500 13px "IBM Plex Sans",sans-serif;
+  padding:6px 10px;min-height:34px;border-radius:7px;
+  border:1px solid var(--rule);background:var(--panel);color:var(--ink);
+  cursor:pointer;white-space:nowrap;
+}
+.theme-btn:hover{border-color:var(--muted)}
+.home-link{
+  display:inline-flex;align-items:center;gap:4px;
+  font:600 13px "IBM Plex Sans",sans-serif;color:var(--ink);text-decoration:none;
+  padding:6px 10px;min-height:34px;border-radius:7px;border:1px solid var(--rule);background:var(--panel);white-space:nowrap;
+}
+.home-link:hover{border-color:var(--muted)}
+
+/* Typography */
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.06;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(22px,2.6vw,28px);line-height:1.15;letter-spacing:-.015em;margin:0 0 8px;font-weight:700}
+h3{font-size:18px;line-height:1.25;margin:0 0 6px;font-weight:700}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--muted);font-size:17px;max-width:68ch}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--rx);margin-bottom:8px;
+}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;margin-bottom:22px}
+.tag-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;
+  border:1px solid var(--rule);background:var(--panel);color:var(--muted);
+}
+.tag-pill.hot{background:var(--rxSoft);border-color:color-mix(in srgb,var(--rx) 35%,transparent);color:var(--rx)}
+.tag-pill.new{background:var(--blueSoft);border-color:color-mix(in srgb,var(--blue) 35%,transparent);color:var(--blue)}
+
+/* Hero roadmap */
+.roadmap{
+  display:grid;gap:10px;margin-top:22px;
+  grid-template-columns:repeat(auto-fit,minmax(195px,1fr));
+}
+.rm-card{
+  display:block;text-decoration:none;color:inherit;
+  background:var(--panel);border:1px solid var(--rule);border-radius:10px;
+  padding:13px 15px;transition:border-color .15s,transform .15s;
+}
+.rm-card:hover{border-color:var(--muted);transform:translateY(-2px)}
+.rm-num{font:700 13px "IBM Plex Mono",monospace;color:var(--rx);margin-bottom:3px}
+.rm-title{font-weight:700;font-size:15px;margin-bottom:4px}
+.rm-sub{font-size:13.5px;color:var(--muted);line-height:1.4}
+
+/* Lab layout (same grammar as cuadrada-por-el-canal.html) */
+.top{display:grid;gap:24px;align-items:start}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.top-eq{display:grid;gap:24px;align-items:start}
+@media(min-width:900px){.top-eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.knob{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.knob label,.win-bar-box label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;font-size:15px}
+.val{font-size:28px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.val.sm{font-size:20px}
+input[type=range]{width:100%;height:38px;margin:2px 0 4px;accent-color:var(--rx);cursor:pointer}
+input[type=range].blue{accent-color:var(--blue)}
+input[type=range]:focus-visible{outline:2px solid var(--rx);outline-offset:2px;border-radius:6px}
+.ctl-row{margin-bottom:10px}
+.ctl-row:last-child{margin-bottom:0}
+.ctl-grid{display:grid;gap:10px 18px}
+@media(min-width:600px){.ctl-grid.two{grid-template-columns:1fr 1fr}}
+@media(min-width:860px){.ctl-grid.three{grid-template-columns:1fr 1fr 1fr}}
+
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.presets button,.btn{
+  font:500 14px "IBM Plex Sans",sans-serif;
+  min-height:38px;padding:0 12px;border-radius:8px;
+  border:1px solid var(--rule);background:var(--bg);color:var(--ink);
+  cursor:pointer;white-space:nowrap;
+}
+.presets button:hover,.btn:hover{border-color:var(--muted)}
+.presets button:focus-visible,.btn:focus-visible{outline:2px solid var(--rx);outline-offset:2px}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.danger{background:var(--rx);border-color:var(--rx);color:#fff;font-weight:600}
+.btn.warn{background:var(--band);border-color:var(--bandEdge);color:var(--ink);font-weight:600}
+.btn.ok{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+
+.read{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.read p{margin:0 0 6px;max-width:none}
+.read p:last-child{margin-bottom:0}
+.metrics{
+  display:grid;gap:8px;margin-top:12px;
+  grid-template-columns:repeat(auto-fit,minmax(125px,1fr));
+}
+.metric{
+  background:var(--bg);border:1px solid var(--rule);border-radius:8px;
+  padding:8px 10px;
+}
+.metric .k{font-size:12px;color:var(--muted);line-height:1.25}
+.metric .v{font:700 19px/1.2 "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;margin-top:2px}
+.metric .v.hot{color:var(--rx)}
+.metric .v.blue{color:var(--blue)}
+.metric .v.ok{color:var(--green)}
+
+/* Instruments & SVG plots */
+.inst{display:grid;gap:28px;margin-top:24px}
+@media(min-width:900px){.inst{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.inst.asym{display:grid;gap:28px;margin-top:24px}
+@media(min-width:900px){.inst.asym{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;align-items:baseline;margin-bottom:6px}
+.cap h3{font-size:18px;margin:0}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;color:var(--muted)}
+.sw{display:inline-block;width:18px;height:0;border-top:3px solid var(--rx);vertical-align:middle;margin-right:5px}
+.sw.blue{border-top-color:var(--blue)}
+.sw.green{border-top-color:var(--green)}
+.sw.dash{border-top:2px dashed var(--ink)}
+.sw.dash-blue{border-top:2px dashed var(--blue)}
+.sw.zone{width:12px;height:12px;border:0;background:var(--band);outline:1px solid var(--bandEdge)}
+.sw.dot{width:9px;height:9px;border:0;border-radius:50%;background:var(--rx)}
+
+.fig{position:relative;min-height:280px;background:var(--bg);border:1px solid var(--rule);border-radius:10px}
+.fig.tall{min-height:330px}
+.fig.sm{min-height:230px}
+.fig.plain{background:transparent;border:0;border-radius:0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12.5px "IBM Plex Sans",system-ui,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.strong{fill:var(--ink);font-weight:600}
+svg text.hot{fill:var(--rx);font-weight:700}
+svg text.blue{fill:var(--blue);font-weight:700}
+svg text.green{fill:var(--green);font-weight:700}
+svg text.mono{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--muted);stroke-width:1.2}
+.thr{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4 4}
+
+/* Cards & tables */
+.cards{display:grid;gap:14px;margin-top:22px}
+@media(min-width:760px){.cards.two{grid-template-columns:1fr 1fr}}
+@media(min-width:860px){.cards.three{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:960px){.cards.four{grid-template-columns:repeat(4,1fr)}}
+.card{
+  background:var(--panel);border:1px solid var(--rule);border-radius:10px;
+  padding:15px 17px;
+}
+.card p{font-size:14.5px;margin:0 0 8px}
+.card p:last-child{margin-bottom:0}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:14.5px}
+.card li{margin:4px 0}
+.card.accent-red{border-left:4px solid var(--rx)}
+.card.accent-blue{border-left:4px solid var(--blue)}
+.card.accent-green{border-left:4px solid var(--green)}
+.card.accent-yellow{border-left:4px solid var(--bandEdge)}
+
+.formula{
+  display:block;padding:8px 11px;margin:4px 0 10px;
+  border-radius:7px;background:var(--bg);border:1px solid var(--rule);
+  font:600 13.5px/1.55 "IBM Plex Mono",monospace;color:var(--ink);
+  overflow-x:auto;
+}
+
+.tbl-wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--rule);border-radius:10px;background:var(--bg)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{background:var(--panel);font-weight:600;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+td:first-child{font-weight:600}
+
+/* Closed loop interactive chips */
+.loop-box{
+  margin-top:24px;background:var(--panel);border:1px solid var(--rule);
+  border-radius:12px;padding:18px 20px;
+}
+.loop-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 14px}
+.loop-chips button{
+  font:600 13.5px "IBM Plex Sans",sans-serif;
+  min-height:36px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;
+}
+.loop-chips button[aria-pressed=true]{background:var(--rx);color:#fff;border-color:var(--rx)}
+.loop-detail{
+  background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--rx);
+  border-radius:8px;padding:13px 16px;margin-top:12px;
+}
+.loop-detail p{max-width:none;margin:0 0 6px;font-size:15px}
+.loop-detail p:last-child{margin:0}
+
+/* Exam answers & flashcards */
+.answer{display:grid;gap:20px;margin-top:18px}
+@media(min-width:900px){.answer{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.model{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--rx);border-radius:10px;padding:18px 20px}
+.model p{max-width:none}
+.warn-box{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--bandEdge);border-radius:10px;padding:18px 20px}
+.warn-box ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.warn-box li{margin:6px 0}
+
+.quiz-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+.prog{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.prog i{display:block;width:130px;height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--green);transition:width .2s}
+.q-grid{display:grid;gap:12px}
+@media(min-width:820px){.q-grid{grid-template-columns:1fr 1fr}}
+.q-card{
+  background:var(--panel);border:1px solid var(--rule);border-radius:10px;
+  padding:14px 16px;display:flex;flex-direction:column;gap:10px;
+}
+.q-card.mastered{border-color:color-mix(in srgb,var(--green) 55%,var(--rule));background:color-mix(in srgb,var(--greenSoft) 45%,var(--panel))}
+.q-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.q-q{flex:1 1 auto;font-weight:600;font-size:15px;line-height:1.35}
+.q-freq{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--rx);white-space:nowrap}
+.q-ans{
+  display:none;background:var(--bg);border:1px solid var(--rule);border-radius:8px;
+  padding:11px 13px;font-size:14.5px;line-height:1.5;
+}
+.q-card.open .q-ans{display:block}
+.q-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.q-acts button{font-size:13.5px;min-height:34px;padding:0 11px}
+
+.note{font-size:14px;color:var(--muted);margin-top:16px}
+.divider{height:1px;background:var(--rule);margin:24px 0}
+.badge{
+  display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:700;
+  vertical-align:1px;margin-right:4px;
+}
+.badge.ss{background:var(--blueSoft);color:var(--blue)}
+.badge.ca{background:var(--greenSoft);color:var(--green)}
+.badge.fr{background:var(--band);color:var(--ink)}
+.badge.to{background:var(--rxSoft);color:var(--rx)}
+.subhead{font-size:19px;font-weight:700;margin:26px 0 8px;letter-spacing:-.01em}
+.def-list{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.def-list li{line-height:1.45}
+.def-list b{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--blue)}
+.step-panel{
+  background:var(--panel);border:1px solid var(--rule);border-radius:12px;
+  padding:18px 20px;margin-bottom:22px;
+}
+.step-panel .fig{min-height:220px}
+.win-bar-box{
+  background:var(--panel);border:1px solid var(--rule);border-radius:12px;
+  padding:16px 18px;margin-bottom:22px;
+}
+.win-bar-box .fig{min-height:145px}
+.story{
+  background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--blue);
+  border-radius:10px;padding:16px 20px;margin-bottom:22px;
+}
+.story h3{font-size:17px;margin:0 0 8px;color:var(--blue)}
+.story p{max-width:78ch;font-size:15px;line-height:1.6;margin:0 0 9px}
+.story p:last-child{margin-bottom:0}
+.fbox{
+  background:var(--panel);border:1px solid var(--rule);border-radius:10px;
+  padding:15px 18px;margin-top:18px;
+}
+.fbox h3{font-size:16.5px;margin:0 0 8px}
+.fbox p{font-size:14.5px;max-width:none;margin:0 0 8px}
+.fbox p:last-child{margin-bottom:0}
+.f-grid{display:grid;gap:14px;margin-top:18px}
+@media(min-width:860px){.f-grid.two{grid-template-columns:1fr 1fr}}
+.bridge{
+  margin-top:22px;padding:13px 16px;border-radius:10px;
+  background:var(--blueSoft);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);
+  font-size:14.5px;line-height:1.55;
+}
+.bridge strong{color:var(--blue)}
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Secciones">
+  <div class="topnav-in">
+    <a class="home-link" href="../index.html">← Inicio</a>
+    <span class="brand">Congestión &amp; TCP</span>
+    <div class="navlinks" id="navlinks">
+      <a href="#colas">1. Colas y colapso</a>
+      <a href="#red">2. RED y lazo cerrado</a>
+      <a href="#tcp">3. Slow Start &amp; AIMD</a>
+      <a href="#perf">4. Performance (Mathis)</a>
+      <a href="#final">5. Repaso de final</a>
+    </div>
+    <button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ==================== HERO ==================== -->
+<section class="band" style="padding-bottom:24px">
+  <div class="wrap">
+    <div class="eyebrow">Teoría de las Comunicaciones · UBA FCEN · Enfoque Mesa Righetti + Apuntes</div>
+    <h1>Control de congestión en Internet: de la cola del router al diente de sierra de TCP</h1>
+    <p class="lede">Un recorrido continuo y conectado de punta a punta: desde <strong>por qué se congestiona Internet</strong>, pasando por <strong>qué hace el router (RED)</strong> y <strong>cómo reaccionan los hosts con TCP (ventanas, 4 algoritmos y RTO)</strong>, hasta <strong>qué velocidad real obtenés en la práctica (T &lt; W/C, Mathis y escenarios reales de Righetti)</strong>.</p>
+
+    <div class="story" style="margin-top:18px;margin-bottom:18px">
+      <h3>El hilo conductor en 4 pasos (cómo se conecta todo el tema)</h3>
+      <p><strong>1. El origen:</strong> Internet escala porque comparte enlaces y buffers entre todos los usuarios (<em>multiplexación estadística</em>). Si demasiadas fuentes mandan rápido a la vez, las colas de los routers se llenan, el retardo explota y la red colapsa. <strong>2. El rol del router:</strong> un router con <strong>RED</strong> (<em>Random Early Detection</em>) no espera a saturarse; empieza a descartar algún paquete al azar antes de llenarse, como aviso implícito. <strong>3. El rol de cada computadora (host):</strong> en los extremos corre <strong>TCP</strong> (<em>Transmission Control Protocol</em>), que detecta esas pérdidas sin hablar con el router, frena su propia ventana de envío y ajusta dinámicamente su tiempo de espera (<strong>RTO</strong>). <strong>4. El resultado medible:</strong> esa oscilación en diente de sierra determina la velocidad real de tus descargas, explicada por la regla de ventana deslizante y la fórmula de <strong>Mathis</strong>.</p>
+    </div>
+
+    <div class="roadmap">
+      <a class="rm-card" href="#colas">
+        <div class="rm-num">01 · EL PROBLEMA</div>
+        <div class="rm-title">Colas M/M/1 y colapso</div>
+        <div class="rm-sub">Multiplexación estadística, modelo M/M/m, Potencia (Throughput/Delay), Equidad de Jain y taxonomía.</div>
+      </a>
+      <a class="rm-card" href="#red">
+        <div class="rm-num">02 · EN EL ROUTER</div>
+        <div class="rm-title">RED y lazo cerrado</div>
+        <div class="rm-sub">Drop Tail vs RED, filtro EWMA explicado, curva de P, Figura 59 (lazo cerrado) y FRED/Buckets.</div>
+      </a>
+      <a class="rm-card" href="#tcp">
+        <div class="rm-num">03 · EN EL END HOST ★</div>
+        <div class="rm-title">TCP: ventanas, 4 algoritmos y RTO</div>
+        <div class="rm-sub">Definiciones (págs. 81–84), paso a paso con RED, Figura 61, simulador Reno/Tahoe, equidad y RTO.</div>
+      </a>
+      <a class="rm-card" href="#perf">
+        <div class="rm-num">04 · PERFORMANCE ★</div>
+        <div class="rm-title">T &lt; W/C, 64 KB y Mathis</div>
+        <div class="rm-sub">Regla con unidades, relación N2 vs Mathis, impacto de MSS/RTT/p y casos reales de Righetti (FTP vs Netflix).</div>
+      </a>
+      <a class="rm-card" href="#final">
+        <div class="rm-num">05 · MESA RIGHETTI</div>
+        <div class="rm-title">Trampas y autoevaluación</div>
+        <div class="rm-sub">Respuestas modelo, las 9 trampas que descalifican en el oral y 8 flashcards reales con progreso.</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECCIÓN 1: COLAS, POTENCIA Y TAXONOMÍA ==================== -->
+<section class="band alt" id="colas">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Sección 1 · Hojas 1 a 4 de tus apuntes</div>
+        <h2>¿Por qué existe la congestión? Colas, potencia y colapso</h2>
+        <p class="lede">Antes de ver algoritmos, entendamos el fenómeno físico: por qué compartir recursos genera colas, cuándo aparece el colapso y cómo medimos si una red funciona bien.</p>
+      </div>
+      <span class="tag-pill">Teoría de colas · Knee &amp; Cliff · Jain</span>
+    </div>
+
+    <div class="story">
+      <h3>Por qué existe la congestión (y por qué es el precio de que Internet escale)</h3>
+      <p>En la telefonía clásica se reservaba un canal fijo para cada llamada usando <strong>FDM</strong> (<em>Frequency Division Multiplexing</em>, dividir por frecuencias) o <strong>TDM</strong> (<em>Time Division Multiplexing</em>, dividir por turnos fijos de tiempo). Eso garantiza que nadie interfiera con nadie, pero es un desperdicio enorme para datos (navegar web o bajar archivos es tráfico <em>en ráfagas</em>: enviás mucho un segundo y luego nada) y no escala a miles de millones de dispositivos.</p>
+      <p>Internet resolvió la escalabilidad con <strong>multiplexación estadística</strong>: todos los usuarios comparten los mismos enlaces y las memorias temporales (<strong>buffers</strong>) de los routers según la demanda del momento. El precio de compartir sin reservar es que, si varios flujos coinciden enviando hacia la misma línea de salida, se forma una cola. Cuando esa sobrecarga es <strong>sostenida</strong> (no un timeout aislado, sino una demanda que supera de forma persistente la capacidad de enlaces y buffers), aparece la <strong>congestión</strong>: se degrada la <strong>QoS</strong> (<em>Quality of Service</em>, calidad de servicio percibida por el usuario). En el extremo se llega al <strong>colapso por congestión</strong>: los paquetes se descartan por falta de buffer, los emisores los retransmiten (agregando todavía más carga al router saturado), el retardo tiende a infinito y el <strong>goodput</strong> (la tasa de datos <em>útiles</em> que llegan a destino, descontando retransmisiones y encabezados) cae a cero.</p>
+      <p><strong>Trampa clásica de examen:</strong> agregar más memoria RAM al router <em>no</em> resuelve la congestión (<strong>más buffer ≠ mejor QoS</strong>). Un buffer gigante absorbe paquetes sin descartarlos al principio, pero hace que queden haciendo fila segundos enteros (<em>bufferbloat</em>): el retardo se dispara, los emisores creen que los paquetes se perdieron por timeout y empiezan a retransmitir copias de paquetes que todavía siguen en la cola.</p>
+    </div>
+
+    <div class="top">
+      <div>
+        <div class="fbox" style="margin-top:0">
+          <h3>El modelo matemático básico: cola M/M/1 (y M/M/m)</h3>
+          <p>Para intuir cómo explota el retardo cuando se llena un router, la <strong>Teoría de Colas</strong> usa la aproximación <strong>M/M/1</strong>: llegadas <strong>M</strong>arkovianas (proceso de Poisson, sin memoria), servicio <strong>M</strong>arkoviano (tiempos exponenciales) y <strong>1</strong> único servidor (o <strong>m</strong> servidores en <strong>M/M/m</strong>) con buffer infinito.</p>
+          <div class="formula">ρ = λ / μ &nbsp;·&nbsp; E(N) = ρ / (1 − ρ) &nbsp;·&nbsp; E(T) = E(N) / λ = 1 / (μ − λ)</div>
+          <ul class="def-list">
+            <li><b>λ (lambda)</b> [paq/s]: tasa media de <em>llegada</em> de paquetes al router. Su inverso <span class="mono">1/λ</span> es el tiempo medio entre llegadas.</li>
+            <li><b>μ (mu)</b> [paq/s]: tasa media de <em>servicio</em> (cuántos paquetes por segundo logra despachar el enlace). Su inverso <span class="mono">S = 1/μ</span> es el tiempo medio de servicio.</li>
+            <li><b>ρ = λ/μ (rho)</b> [adimensional]: <em>intensidad</em> o utilización del sistema. Solo existe equilibrio si <strong>ρ &lt; 1</strong>; cuando <strong>ρ ≥ 1</strong> llegan más paquetes de los que salen y el sistema colapsa.</li>
+            <li><b>E(N)</b> y <b>E(T)</b>: cantidad promedio de paquetes en el sistema y tiempo promedio total de permanencia (cola + servicio), vinculados por la <em>Ley de Little</em> (<span class="mono">E(N) = λ·E(T)</span>).</li>
+          </ul>
+          <p style="color:var(--muted);margin-top:8px"><strong>Aclaración clave:</strong> el tráfico real de Internet <em>no</em> es markoviano (es rafagoso y correlacionado). M/M/1 es solo una aproximación didáctica que muestra algo que sí ocurre en la realidad: a medida que <span class="mono">ρ → 1</span>, el retardo explota — y aunque pongas más servidores (<span class="mono">m = 4, 16</span>), estirás la zona casi lineal pero <strong>igual explota cerca de 1</strong>.</p>
+        </div>
+      </div>
+
+      <div class="knob">
+        <div class="ctl-row">
+          <label for="rhoSlider"><span>Carga ofrecida (ρ = λ/μ)</span><span class="val" id="rhoVal">0,70</span></label>
+          <input type="range" id="rhoSlider" min="0.05" max="1.30" step="0.01" value="0.70">
+          <div class="presets" id="rhoPresets">
+            <button type="button" data-rho="0.30">0,30 · Subutilizada</button>
+            <button type="button" data-rho="0.70">0,70 · Knee (óptimo)</button>
+            <button type="button" data-rho="0.93">0,93 · Zona de riesgo</button>
+            <button type="button" data-rho="1.15">1,15 · Cliff (colapso)</button>
+          </div>
+        </div>
+        <div class="ctl-row" style="margin-top:12px">
+          <label><span>Cantidad de servidores (M/M/m)</span></label>
+          <div class="presets" id="mPresets">
+            <button type="button" data-m="1" aria-pressed="true">m = 1 (M/M/1)</button>
+            <button type="button" data-m="4" aria-pressed="false">m = 4</button>
+            <button type="button" data-m="16" aria-pressed="false">m = 16</button>
+          </div>
+        </div>
+        <div class="read" aria-live="polite">
+          <p id="rhoMsg"></p>
+          <div class="metrics">
+            <div class="metric"><div class="k">Régimen</div><div class="v sm" id="rhoReg">—</div></div>
+            <div class="metric"><div class="k">Retardo norm. T/S</div><div class="v sm" id="rhoDelay">—</div></div>
+            <div class="metric"><div class="k">Potencia (Tput/Delay)</div><div class="v sm" id="rhoPow">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div>
+        <div class="cap">
+          <h3>1. Retardo en cola M/M/m (T/S vs ρ)</h3>
+          <span class="key"><span><i class="sw"></i>m actual</span><span><i class="sw dash"></i>referencia M/M/1</span></span>
+        </div>
+        <div class="fig" id="figMM"></div>
+      </div>
+      <div>
+        <div class="cap">
+          <h3>2. Throughput, Delay y Potencia vs Carga</h3>
+          <span class="key"><span><i class="sw blue"></i>Throughput</span><span><i class="sw"></i>Delay</span><span><i class="sw green"></i>Potencia</span></span>
+        </div>
+        <div class="fig" id="figPower"></div>
+      </div>
+    </div>
+
+    <div class="f-grid two">
+      <div class="fbox" style="margin-top:0">
+        <h3>Eficiencia (Potencia), Knee vs Cliff y QoS (preguntado por Righetti)</h3>
+        <div class="formula">Potencia = Throughput [bits/s] / Delay [s]</div>
+        <p>El <strong>Throughput</strong> es la tasa de datos que efectivamente alcanzan el destino. Al subir la carga crece linealmente, pero cerca de la capacidad del enlace los buffers empiezan a llenarse (el codo o <strong>Knee</strong>): el retardo sube rápido y el throughput se aplana. La <strong>Potencia</strong> combina ambos objetivos (mucho throughput con poco delay) y alcanza su <strong>máximo justo en el Knee</strong>. Pasada la capacidad (el precipicio o <strong>Cliff</strong>), los descartes y retransmisiones derrumban el throughput hacia 0: es la <strong>zona de congestión</strong> (a la derecha del pico de Potencia).</p>
+        <p style="color:var(--muted)"><strong>Pregunta de final de Righetti:</strong> <em>¿Se puede aplicar QoS en la zona de congestión?</em> Sí: justamente cuando hay congestión hacen falta mecanismos de QoS (colas con prioridad, reserva de recursos, DiffServ/IntServ) para dar trato diferenciado a tráfico preferencial y cumplir el <strong>SLA</strong> (<em>Service Level Agreement</em>, contrato de servicio con el ISP). Sin congestión, sobredimensionando todo, dar QoS sería trivial.</p>
+      </div>
+      <div class="fbox" style="margin-top:0">
+        <h3>Equidad (Índice de Jain) y dónde/cómo se ataca el problema</h3>
+        <div class="formula">J(x₁,…,xₙ) = (Σ xᵢ)² / (n · Σ xᵢ²) &nbsp;&nbsp;(1/n ≤ J ≤ 1)</div>
+        <p>Si <span class="mono">n</span> flujos comparten un enlace y logran tasas <span class="mono">x₁,…,xₙ</span>, el <strong>Indicador de Equidad de Jain</strong> vale <strong>1</strong> cuando todos reciben exactamente lo mismo (equidad máxima) y cae a <strong>1/n</strong> cuando uno solo acapara todo. No alcanza con ser eficientes: cuando la red se satura, hay que <em>socializar el recorte</em> de forma justa.</p>
+        <p><strong>Dos distinciones que siempre toman:</strong> (1) <strong>Control de flujo</strong> protege el buffer de <em>un receptor</em> puntual (extremo a extremo); <strong>control de congestión</strong> es global y protege el <em>interior de la red</em> (routers y enlaces). (2) Según la <strong>taxonomía de Yang y Reddy</strong>, los mecanismos son de <strong>lazo abierto</strong> (preventivos, <em>sin medir</em> el estado de la red: reserva de recursos, control de admisión, <em>Traffic Shaping</em> como Leaky/Token Bucket) o de <strong>lazo cerrado</strong> (miden y realimentan): con <strong>realimentación implícita</strong> (la red descarta y el emisor lo deduce por pérdidas o aumento de RTT, como TCP y RED) o <strong>explícita</strong> (los routers marcan bits en los paquetes — <em>packet marking</em> — como <strong>ECN</strong>, <em>Explicit Congestion Notification</em>, o <strong>DECbit</strong>).</p>
+      </div>
+    </div>
+
+    <div class="bridge">
+      <strong>¿Cómo sigue la historia? →</strong> Vimos que la congestión ocurre porque las colas de los routers se llenan. El control de congestión se reparte en dos lugares: en los <strong>routers del interior de la red</strong> (Sección 2) y en los <strong>hosts extremos con TCP</strong> (Sección 3). Empecemos por ver qué puede hacer el router.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECCIÓN 2: RED Y LAZO CERRADO ==================== -->
+<section class="band" id="red">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Sección 2 · Hojas 5 y 6 de tus apuntes · Muy tomado en finales</div>
+        <h2>En el router: RED (AQM) y el sistema de control de lazo cerrado</h2>
+        <p class="lede">¿Por qué no alcanza con dejar que el router llene su cola y tire lo que sobra? Porque provoca sincronización global. Ahí entra RED y su modelado con Teoría de Control.</p>
+      </div>
+      <span class="tag-pill hot">Pregunta top de final: RED como lazo cerrado</span>
+    </div>
+
+    <div class="story">
+      <h3>Del problema de FIFO + Drop Tail a la idea de RED</h3>
+      <p>Por defecto, un router usa dos reglas simples: <strong>FIFO</strong> (<em>First-In, First-Out</em>: despacha los paquetes en el mismo orden en que llegan) y <strong>Drop Tail</strong> (o <em>tail drop</em>: si el buffer está 100% lleno, descarta el paquete que acaba de llegar). El problema es que cuando un enlace compartido se satura, la cola queda llena durante un instante y descarta paquetes en ráfaga de <strong>casi todas las conexiones TCP a la vez</strong>. Un <strong>RTT</strong> (<em>Round-Trip Time</em>, tiempo de ida y vuelta) después, todos esos emisores detectan pérdidas al mismo tiempo y todos reducen su velocidad a la mitad juntos: el enlace queda subutilizado, luego todos aceleran juntos y vuelven a saturar. Esa oscilación en forma de serrucho se llama <strong>sincronización global</strong>.</p>
+      <p>Para evitarlo nace <strong>AQM</strong> (<em>Active Queue Management</em>, Administración Activa de Colas), cuya técnica clásica es <strong>RED</strong> (<em>Random Early Detection</em>, Detección Aleatoria Temprana, Floyd &amp; Jacobson, 1993). Su filosofía es <strong>preventiva</strong> (<em>congestion avoidance</em>): en lugar de esperar a que el buffer se llene, el router mide la tendencia de llenado de su cola y, cuando empieza a crecer de forma sostenida, <strong>descarta paquetes temprano y al azar</strong> (incluso teniendo espacio libre todavía). Como descarta de a pocos flujos por vez, solo frena a los dueños de esos paquetes y deja al resto aprovechando el enlace — rompiendo la sincronización global y manteniendo colas cortas (menor delay), todo <strong>sin guardar estado por conexión</strong> en el router.</p>
+    </div>
+
+    <div class="f-grid two" style="margin-top:0;margin-bottom:20px">
+      <div class="fbox" style="margin-top:0">
+        <h3>Fórmula 1 — EWMA: cómo mide RED la cola sin caer en falsas alarmas</h3>
+        <div class="formula">AvgLen = (1 − w) · AvgLen + w · SampleLen &nbsp;&nbsp;(0 &lt; w &lt; 1)</div>
+        <p><strong>¿Qué significa EWMA?</strong> Viene de <em>Exponentially Weighted Moving Average</em> (<strong>Promedio Móvil Ponderado Exponencialmente</strong>). Es una mezcla ponderada entre el pasado y el presente que se actualiza cada vez que llega un paquete:</p>
+        <ul class="def-list">
+          <li><b>SampleLen</b> [paquetes]: tamaño <em>instantáneo</em> (real) de la cola en ese momento exacto.</li>
+          <li><b>AvgLen</b> [paquetes]: tamaño <em>promedio suavizado</em> de la cola. Es el valor que RED compara contra los umbrales.</li>
+          <li><b>w (Weight)</b> [adimensional, típ. ~0,002]: cuánto peso le damos a la muestra nueva frente a la historia acumulada (<span class="mono">1 − w</span>).</li>
+        </ul>
+        <p style="margin-top:8px"><strong>Intuición física (filtro pasabajos):</strong> el tráfico de Internet llega en ráfagas cortas. Si RED mirara <span class="mono">SampleLen</span> directo, un pico de 1 milisegundo dispararía descartes innecesarios. Como <span class="mono">w</span> es pequeño, el EWMA actúa como un <strong>filtro pasabajos</strong>: amortigua los picos breves (ruido de alta frecuencia) y solo deja subir <span class="mono">AvgLen</span> si la congestión es <strong>persistente</strong>. <em>(Dato clave: TCP usa exactamente este mismo filtro EWMA para estimar el RTT.)</em></p>
+      </div>
+      <div class="fbox" style="margin-top:0">
+        <h3>Fórmula 2 — Los umbrales y la probabilidad de descarte P</h3>
+        <div class="formula">P_b = MaxP · (AvgLen − MinTh) / (MaxTh − MinTh)<br>P_a = P_b / (1 − count · P_b)</div>
+        <p>RED compara <span class="mono">AvgLen</span> contra dos umbrales: <strong>MinThreshold</strong> y <strong>MaxThreshold</strong> (criterio práctico habitual: <span class="mono">MaxTh ≈ 2 · MinTh</span>, con separación suficiente para cubrir el crecimiento típico en 1 RTT):</p>
+        <ul class="def-list">
+          <li><b>AvgLen ≤ MinTh</b>: encola siempre (<span class="mono">P = 0</span>).</li>
+          <li><b>MinTh &lt; AvgLen &lt; MaxTh</b>: calcula <span class="mono">P_b</span> creciendo linealmente de <span class="mono">0</span> hasta <strong>MaxP</strong> (típicamente <span class="mono">0,02</span>, es decir ~1 descarte cada 50 paquetes) y la ajusta con <b>count</b> (cantidad de paquetes aceptados desde el último descarte) para obtener <span class="mono">P_a</span>: cuanto más tiempo pasa sin descartar, más sube la probabilidad, logrando <strong>espaciar los descartes</strong> en lugar de tirar paquetes seguidos.</li>
+          <li><b>AvgLen ≥ MaxTh</b>: descarta todo (<span class="mono">P = 1</span>) para frenar una saturación persistente.</li>
+        </ul>
+        <p style="color:var(--muted);margin-top:8px"><strong>Cómo se ve en MRTG (<em>Multi Router Traffic Grapher</em> — pregunta de final de Righetti):</strong> antes de habilitar RED (con tail drop) el tráfico oscila en serrucho por la sincronización global; al activar RED, la curva se vuelve una <strong>meseta estable</strong> cerca de la capacidad del enlace.</p>
+      </div>
+    </div>
+
+    <div class="knob">
+      <div class="ctl-grid three">
+        <div class="ctl-row">
+          <label for="redMin"><span>MinThreshold</span><span class="val sm" id="redMinV">20 paq</span></label>
+          <input type="range" id="redMin" min="5" max="45" step="1" value="20">
+        </div>
+        <div class="ctl-row">
+          <label for="redMax"><span>MaxThreshold</span><span class="val sm" id="redMaxV">40 paq</span></label>
+          <input type="range" id="redMax" min="20" max="80" step="1" value="40">
+        </div>
+        <div class="ctl-row">
+          <label for="redMaxP"><span>MaxP (prob. máx. lineal)</span><span class="val sm" id="redMaxPV">0,10</span></label>
+          <input type="range" id="redMaxP" min="0.02" max="0.50" step="0.01" value="0.10">
+        </div>
+      </div>
+      <div class="ctl-grid two" style="margin-top:8px">
+        <div class="ctl-row">
+          <label for="redW"><span>Peso EWMA (w) — filtro pasabajos</span><span class="val sm" id="redWV">0,08</span></label>
+          <input type="range" class="blue" id="redW" min="0.01" max="0.50" step="0.01" value="0.08">
+        </div>
+        <div class="ctl-row">
+          <label for="redProbe"><span>Probar un valor de AvgLen en la curva</span><span class="val sm" id="redProbeV">30 paq</span></label>
+          <input type="range" id="redProbe" min="0" max="70" step="1" value="30">
+        </div>
+      </div>
+      <div class="presets" id="redPresets">
+        <button type="button" data-p="std">Estándar (MaxTh = 2·MinTh)</button>
+        <button type="button" data-p="burst">EWMA suave (w = 0,03 · filtra ráfagas)</button>
+        <button type="button" data-p="nervous">EWMA nervioso (w = 0,40 · sigue picos)</button>
+        <button type="button" data-p="strict">Umbrales bajos (evitar delay)</button>
+      </div>
+      <div class="read" aria-live="polite">
+        <p id="redMsg"></p>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div>
+        <div class="cap">
+          <h3>1. Filtro EWMA: realidad discreta vs AvgLen</h3>
+          <span class="key"><span><i class="sw dash"></i>SampleLen (ráfagas)</span><span><i class="sw blue"></i>AvgLen (EWMA)</span></span>
+        </div>
+        <div class="fig" id="figEwma"></div>
+      </div>
+      <div>
+        <div class="cap">
+          <h3>2. Curva de probabilidad de descarte P(AvgLen)</h3>
+          <span class="key"><span><i class="sw"></i>P(descarte)</span><span><i class="sw zone"></i>zona probabilística</span></span>
+        </div>
+        <div class="fig" id="figRedP"></div>
+      </div>
+    </div>
+
+    <div class="cards three">
+      <div class="card accent-green">
+        <h3>1. AvgLen ≤ MinThreshold</h3>
+        <p><strong>Encolar siempre (P = 0).</strong> La cola está baja; no se molesta a ninguna conexión aunque haya habido una ráfaga breve en <span class="mono">SampleLen</span>.</p>
+      </div>
+      <div class="card accent-yellow">
+        <h3>2. MinTh &lt; AvgLen &lt; MaxTh</h3>
+        <p><strong>Descarte temprano al azar</strong> con <span class="mono">P</span> creciendo linealmente hasta <span class="mono">MaxP</span> (y espaciado con <span class="mono">count</span>). Solo frena a <em>unos pocos</em> flujos TCP: <strong>rompe la sincronización global</strong>.</p>
+      </div>
+      <div class="card accent-red">
+        <h3>3. AvgLen ≥ MaxThreshold</h3>
+        <p><strong>Descartar todo (P = 1).</strong> La congestión ya es persistente; hay que proteger el buffer y forzar reducción rápida de carga.</p>
+      </div>
+    </div>
+
+    <!-- Interactive Closed Loop Diagram (matches Figura 59 from slides) -->
+    <div class="loop-box">
+      <div class="cap" style="margin-bottom:4px">
+        <h3>Modelo de Lazo Cerrado (Teoría de Control) — Esquema oficial de la cátedra</h3>
+        <span class="tag-pill hot">Tocá cada bloque o señal para ver su rol en RED + TCP</span>
+      </div>
+      <p style="color:var(--muted);max-width:none;font-size:15px">Esquema de control automático con <strong>realimentación negativa implícita</strong> (Figura 59 de la cátedra). Recordá la clave de final: RED <strong>solo</strong> no cierra el lazo; necesita que <strong>TCP</strong> reaccione bajando <span class="mono">cwnd</span> (~1 RTT después). Con UDP el lazo queda abierto.</p>
+
+      <div class="loop-chips" id="loopChips" role="group" aria-label="Componentes del lazo cerrado">
+        <button type="button" data-k="sistema" aria-pressed="true">SISTEMA a controlar</button>
+        <button type="button" data-k="setpoint">Set Points (Objetivo)</button>
+        <button type="button" data-k="error">Error (+ / −)</button>
+        <button type="button" data-k="ctrl">Controlador y Var. de Control</button>
+        <button type="button" data-k="act">Actuador</button>
+        <button type="button" data-k="reg">Variables reguladas</button>
+        <button type="button" data-k="sensor">Sensores y Var. medidas</button>
+        <button type="button" data-k="pert">Perturbación</button>
+      </div>
+
+      <div class="fig tall" id="figLoop"></div>
+      <div class="loop-detail" id="loopDetail" aria-live="polite"></div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Mecanismo en red</th><th>Lazo / Feedback</th><th>¿Estado por flujo?</th><th>Idea clave / limitación</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>FIFO + Drop Tail</td><td>Sin AQM (reactivo)</td><td>No</td><td>Simple, pero al llenarse tira paquetes de muchos flujos a la vez → <strong>sincronización global</strong> y oscilación.</td></tr>
+          <tr><td>RED (AQM)</td><td>Cerrado · Implícito (o ECN explícito)</td><td>No</td><td>Descarta temprano y al azar. Mantiene colas cortas y evita sincronización. Debilidad: no frena flujos <strong>UDP</strong> egoístas.</td></tr>
+          <tr><td>FRED (Flow RED)</td><td>Cerrado · Implícito</td><td>Sí (caro en router)</td><td><em>Flow Random Early Detection:</em> guarda ocupación por flujo (mirando IP origen/destino, puertos y protocolo) para penalizar a los <em>bandwidth hogs</em> (como UDP) y proteger conexiones lentas.</td></tr>
+          <tr><td>Leaky / Token Bucket</td><td><strong>Lazo abierto</strong> (Traffic Shaping)</td><td>Por contrato/SLA</td><td>Conformado de tráfico: alisa ráfagas <em>sin medir la red</em>. <em>Leaky Bucket</em> (balde con agujero): salida estrictamente constante. <em>Token Bucket</em> (balde de fichas): acumula tokens cuando está ocioso y permite ráfagas breves sin superar la tasa media a largo plazo.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bridge">
+      <strong>¿Cómo sigue la historia? →</strong> Acabamos de ver que el router con RED solo descarta paquetes y <em>no</em> puede bajar por sí mismo el tráfico que entra. El que realmente cierra el lazo es el protocolo <strong>TCP</strong> en los <strong>end hosts</strong> (las computadoras de los extremos). Veamos ahora cómo funciona TCP paso a paso.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECCIÓN 3: SLOW START, SSTHRESH Y AIMD ==================== -->
+<section class="band alt" id="tcp">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Sección 3 · Hoja 7 + TdC Resumen P2 (págs. 81–84) · Clásico oral de Righetti</div>
+        <h2>En los end hosts (Capa 4): cómo interactúa TCP con la red, ventanas, algoritmos y RTO</h2>
+        <p class="lede">Un recorrido ordenado sin adelantar términos: primero las definiciones de ventanas, luego cómo un descarte en el router avisa al emisor, después los 4 algoritmos de control de congestión, el simulador y finalmente el cálculo adaptativo del timeout (RTO).</p>
+      </div>
+      <span class="tag-pill new">Págs. 81–84 · Slow Start · AIMD · RTO</span>
+    </div>
+
+    <div class="story">
+      <h3>Por qué el control de congestión vive en los hosts extremos (Capa 4)</h3>
+      <p>La capa de red (IP) ofrece un servicio <em>best-effort</em>: reenvía paquetes como puede, sin garantías y sin mandarle avisos al emisor cuando un router está por saturarse. Por eso <strong>TCP</strong> (<em>Transmission Control Protocol</em>, Protocolo de Control de Transmisión) implementa el control de congestión en los <strong>end hosts</strong>, de forma completamente distribuida e independiente para <strong>cada conexión</strong>.</p>
+      <p>El gran truco de TCP (propuesto por Van Jacobson tras el colapso de Internet de 1986) es simple: como nadie le dice cuánta capacidad libre hay en el camino, cada emisor <strong>va tanteando la red</strong>. Sube su ventana de envío hasta que un paquete se pierde; TCP <strong>asume que toda pérdida se debe a congestión</strong> en algún router (en cables/fibra los errores físicos de bit son rarísimos; en cambio en Wi-Fi esa suposición puede frenar a TCP sin haber congestión), entonces recorta su ventana y vuelve a tantear.</p>
+    </div>
+
+    <!-- 1. Definitions & Core Concepts FIRST (pages 81-82), followed immediately by Sliding Window interactive bar -->
+    <h3 class="subhead" style="margin-top:4px">1. Las variables de TCP, la ventana deslizante y el ACK Clock (págs. 81–82)</h3>
+    <div class="cards three" style="margin-top:10px;margin-bottom:20px">
+      <div class="card accent-blue">
+        <h3>Definiciones clave (pág. 81)</h3>
+        <ul class="def-list">
+          <li><b>SMSS</b> (<em>Sender Maximum Segment Size</em>): tamaño máximo de datos útiles de los segmentos que envía el emisor (en bytes, sin headers TCP/IP).</li>
+          <li><b>RMSS</b> (<em>Receiver Maximum Segment Size</em>): tamaño máximo de segmento que acepta recibir el receptor.</li>
+          <li><b>Full-Sized Segment</b>: segmento con exactamente <span class="mono">SMSS</span> bytes de datos.</li>
+          <li><b>RWND</b> (<em>Receiver Window</em>): última <em>Advertised Window</em> anunciada por el receptor (límite de su buffer = <strong>control de flujo</strong>).</li>
+          <li><b>CWND</b> (<em>Congestion Window</em>): variable interna del emisor que estima cuántos datos aguanta <em>la red</em> (= <strong>control de congestión</strong>).</li>
+          <li><b>IW / LW / RW</b>: valores especiales de <span class="mono">CWND</span>: <em>Initial Window</em> (al terminar el 3-way handshake), <em>Loss Window</em> (tras un timeout, <span class="mono">1 SMSS</span>) y <em>Restart Window</em> (tras un período ocioso).</li>
+          <li><b>SSTHRESH</b> (<em>Slow Start Threshold</em>): umbral que decide cómo crece <span class="mono">CWND</span>: debajo acelera exponencialmente (<em>Slow Start</em>), encima sube linealmente (<em>Congestion Avoidance</em>).</li>
+        </ul>
+      </div>
+      <div class="card accent-green">
+        <h3>Ventanas y ACK Clock (pág. 81–82)</h3>
+        <div class="formula" style="font-size:13px">MaxWindow = mín(RWND, CWND)<br>FlightSize = LastByteSent − LastByteAcked<br>EffectiveWindow = MaxWindow − FlightSize</div>
+        <p><strong>ACK Clock (<em>self-clocking</em>):</strong> el emisor solo despacha segmentos nuevos a medida que llegan ACKs confirmando los anteriores. Como los ACKs vuelven espaciados al ritmo del enlace más lento (cuello de botella), el protocolo se autorregula y mantiene bajos la pérdida y el delay.</p>
+        <p style="color:var(--muted)">Cada ACK nuevo es tomado como señal de que hay capacidad disponible → incrementa <span class="mono">CWND</span>.</p>
+      </div>
+      <div class="card accent-yellow">
+        <h3>¿Cuándo un ACK es "duplicado"? (pág. 82)</h3>
+        <p>Un ACK cuenta como <strong>duplicado</strong> solo si cumple las <strong>5 condiciones</strong>:</p>
+        <ul>
+          <li>El receptor del ACK (emisor original) tiene <strong>datos sin confirmar</strong>.</li>
+          <li>El ACK <strong>no lleva datos</strong> (payload vacío).</li>
+          <li>No tiene encendidos los flags <strong><span class="mono">SYN</span> ni <span class="mono">FIN</span></strong>.</li>
+          <li>Su número de ACK es <strong>igual al máximo ACK</strong> ya recibido.</li>
+          <li>Su <strong><span class="mono">AdvertisedWindow</span></strong> es igual a la última recibida (no es una simple actualización de ventana).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="win-bar-box">
+      <div class="cap" style="margin-bottom:6px">
+        <h3>Probalo en vivo: cómo se suma CWND a la ventana deslizante</h3>
+        <span class="tag-pill">MaxWindow = mín(RWND, CWND) · EffectiveWindow = MaxWindow − FlightSize</span>
+      </div>
+      <div class="ctl-grid three" style="margin-bottom:10px">
+        <div class="ctl-row">
+          <label for="slRwnd"><span>RWND (límite del receptor)</span><span class="val sm" id="slRwndV">16 MSS</span></label>
+          <input type="range" class="blue" id="slRwnd" min="4" max="24" step="1" value="16">
+        </div>
+        <div class="ctl-row">
+          <label for="slCwnd"><span>CWND (límite de la red)</span><span class="val sm" id="slCwndV">10 MSS</span></label>
+          <input type="range" id="slCwnd" min="1" max="24" step="1" value="10">
+        </div>
+        <div class="ctl-row">
+          <label for="slFlight"><span>FlightSize (en vuelo sin ACK)</span><span class="val sm" id="slFlightV">6 MSS</span></label>
+          <input type="range" id="slFlight" min="0" max="24" step="1" value="6">
+        </div>
+      </div>
+      <div class="fig" id="figWinBar"></div>
+      <p id="winBarMsg" style="margin:10px 0 0;font-size:14.5px;max-width:none"></p>
+    </div>
+
+    <!-- 2. Interactive 4-step Host <-> Router (RED) <-> Host interaction (uses ONLY concepts defined above!) -->
+    <div class="step-panel">
+      <div class="cap" style="margin-bottom:4px">
+        <h3>2. Cómo interactúan los hosts TCP con un router RED (paso a paso)</h3>
+        <span class="tag-pill hot">Recorré los 4 pasos en orden</span>
+      </div>
+      <p style="color:var(--muted);max-width:none;font-size:14.5px">Ahora que ya conocés <span class="mono">CWND</span>, <span class="mono">RWND</span>, <span class="mono">ACK Clock</span> y qué es un <strong>ACK duplicado</strong>, mirá cómo un descarte en el router se transforma en una <strong>señal implícita</strong> que frena al host emisor:</p>
+      <div class="loop-chips" id="hostSteps" role="group" aria-label="Pasos de interacción TCP y RED">
+        <button type="button" data-s="1" aria-pressed="true">① Emisión y ACK Clock</button>
+        <button type="button" data-s="2">② RED descarta 1 segmento</button>
+        <button type="button" data-s="3">③ Receptor envía 3 ACKs dup</button>
+        <button type="button" data-s="4">④ Emisor achica CWND</button>
+      </div>
+      <div class="fig" id="figHostFlow"></div>
+      <div class="loop-detail" id="hostFlowDetail" aria-live="polite"></div>
+    </div>
+
+    <!-- 3. The 4 algorithms + Figura 61 BEFORE the simulator -->
+    <h3 class="subhead">3. Los 4 algoritmos que controlan CWND (págs. 83–84)</h3>
+
+    <div class="inst" style="margin-top:10px;margin-bottom:20px">
+      <div>
+        <div class="cap">
+          <h3>Figura 61: Slow Start + Congestion Avoidance</h3>
+          <span class="key"><span><i class="sw blue"></i>Slow Start (×2/RTT)</span><span><i class="sw green"></i>CA (+1/RTT)</span></span>
+        </div>
+        <div class="fig sm" id="fig61">
+          <svg viewBox="0 0 540 270" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Figura 61: Slow Start exponencial hasta ssthresh y luego Congestion Avoidance lineal hacia el punto de congestión">
+            <defs>
+              <marker id="f61ArrInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--muted)"/></marker>
+              <marker id="f61ArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--green)"/></marker>
+            </defs>
+            <!-- Phase background zones -->
+            <rect x="74" y="48" width="146" height="184" fill="var(--blueSoft)" opacity=".45"/>
+            <rect x="220" y="48" width="280" height="184" fill="var(--greenSoft)" opacity=".38"/>
+            <!-- Point of network congestion -->
+            <line x1="74" y1="48" x2="500" y2="48" stroke="var(--rx)" stroke-width="2" stroke-dasharray="7 5"/>
+            <text class="hot" x="287" y="34" text-anchor="middle" style="font-size:13.5px">Punto de congestión de la red</text>
+            <!-- Vertical phase divider -->
+            <line x1="220" y1="48" x2="220" y2="232" stroke="var(--muted)" stroke-width="1.6"/>
+            <!-- Axes -->
+            <line x1="74" y1="232" x2="74" y2="18" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#f61ArrInk)"/>
+            <line x1="74" y1="232" x2="512" y2="232" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#f61ArrInk)"/>
+            <text class="strong" x="62" y="24" text-anchor="end" style="font-size:12.5px">CWND</text>
+            <text class="strong" x="508" y="252" text-anchor="end" style="font-size:12.5px">Tiempo</text>
+            <!-- Ticks -->
+            <line x1="68" y1="136" x2="80" y2="136" stroke="var(--ink)" stroke-width="1.6"/>
+            <text class="strong" x="62" y="140" text-anchor="end" style="font-size:13px">ssthresh</text>
+            <line x1="68" y1="216" x2="80" y2="216" stroke="var(--muted)" stroke-width="1.4"/>
+            <text x="62" y="220" text-anchor="end" style="font-size:12.5px">IW</text>
+            <!-- Slow Start exponential curve -->
+            <path d="M 74 216 C 148 214, 206 192, 220 136" fill="none" stroke="var(--blue)" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- Congestion Avoidance linear arrow -->
+            <line x1="220" y1="136" x2="432" y2="68" stroke="var(--green)" stroke-width="3.2" marker-end="url(#f61ArrG)"/>
+            <!-- Transition dot at ssthresh -->
+            <circle cx="220" cy="136" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
+            <!-- Phase labels -->
+            <text class="blue" x="147" y="92" text-anchor="middle" style="font-size:14.5px">Slow Start</text>
+            <text x="147" y="109" text-anchor="middle" style="font-size:12px">×2 por RTT (exponencial)</text>
+            <text class="green" x="364" y="162" text-anchor="middle" style="font-size:14.5px">Congestion Avoidance</text>
+            <text x="364" y="179" text-anchor="middle" style="font-size:12px">+1 SMSS por RTT (lineal · AI)</text>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div class="cap">
+          <h3>Al llegar a congestión: 3 ACKs dup vs Timeout</h3>
+          <span class="key"><span><i class="sw green"></i>Reno · 3 dup ACKs</span><span><i class="sw"></i>Timeout (o Tahoe)</span></span>
+        </div>
+        <div class="fig sm" id="fig61Loss">
+          <svg viewBox="0 0 540 270" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Comparación de reacción ante pérdida: 3 ACKs duplicados en TCP Reno versus Timeout o TCP Tahoe">
+            <defs>
+              <marker id="f61ArrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--rx)"/></marker>
+            </defs>
+            <!-- Congestion ceiling -->
+            <line x1="74" y1="48" x2="500" y2="48" stroke="var(--rx)" stroke-width="2" stroke-dasharray="7 5"/>
+            <text class="hot" x="287" y="34" text-anchor="middle" style="font-size:13.5px">Punto de congestión (pérdida)</text>
+            <!-- New ssthresh line = W/2 -->
+            <line x1="74" y1="140" x2="500" y2="140" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <text class="strong" x="64" y="144" text-anchor="end" style="font-size:12.5px">W/2</text>
+            <text x="64" y="158" text-anchor="end" style="font-size:11px">(ssthresh)</text>
+            <!-- Axes -->
+            <line x1="74" y1="232" x2="74" y2="18" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#f61ArrInk)"/>
+            <line x1="74" y1="232" x2="512" y2="232" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#f61ArrInk)"/>
+            <text class="strong" x="62" y="24" text-anchor="end" style="font-size:12.5px">CWND</text>
+            <text class="strong" x="508" y="252" text-anchor="end" style="font-size:12.5px">Tiempo</text>
+            <text x="64" y="220" text-anchor="end" style="font-size:12px">LW=1</text>
+            <!-- Shared rise up to congestion -->
+            <path d="M 74 216 C 102 212, 114 184, 122 140 L 176 48" fill="none" stroke="var(--blue)" stroke-width="2.8"/>
+            <!-- Path 1: 3 dup ACKs (Reno: Fast Recovery -> CA linear) -->
+            <path d="M 176 48 L 176 140 L 386 60" fill="none" stroke="var(--green)" stroke-width="3" marker-end="url(#f61ArrG)"/>
+            <!-- Path 2: Timeout / Tahoe (drops to LW=1 -> Slow Start -> CA) -->
+            <path d="M 176 48 L 176 216 C 236 214, 276 190, 290 140 L 456 86" fill="none" stroke="var(--rx)" stroke-width="2.6" stroke-dasharray="6 4" marker-end="url(#f61ArrR)"/>
+            <!-- Dots -->
+            <circle cx="176" cy="48" r="5.5" fill="var(--rx)" stroke="var(--bg)" stroke-width="2"/>
+            <circle cx="176" cy="140" r="4.5" fill="var(--green)" stroke="var(--bg)" stroke-width="1.5"/>
+            <circle cx="176" cy="216" r="4.5" fill="var(--rx)" stroke="var(--bg)" stroke-width="1.5"/>
+            <circle cx="290" cy="140" r="4.5" fill="var(--rx)" stroke="var(--bg)" stroke-width="1.5"/>
+            <!-- Clear labels -->
+            <text class="green" x="250" y="66" text-anchor="middle" style="font-size:13px">3 ACKs dup (Reno)</text>
+            <text x="250" y="81" text-anchor="middle" style="font-size:11.5px">baja a W/2 y sigue lineal</text>
+            <text class="hot" x="392" y="188" text-anchor="middle" style="font-size:13px">Timeout (o Tahoe)</text>
+            <text x="392" y="204" text-anchor="middle" style="font-size:11.5px">cae a 1 SMSS → Slow Start</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards two" style="margin-top:8px">
+      <div class="card accent-blue">
+        <h3><span class="badge ss">1</span> Slow Start <span style="font-weight:400;color:var(--muted);font-size:14px">(retroalimentación positiva)</span></h3>
+        <ul>
+          <li><strong>Inicio:</strong> <span class="mono">CWND = IW</span> (en el apunte <span class="mono">2×SMSS</span>; clásicamente 1–2 SMSS) y <span class="mono">SSTHRESH = MaxAdvertisedWindow</span>.</li>
+          <li><strong>Regla:</strong> mientras <span class="mono">CWND &lt; SSTHRESH</span>, suma <span class="mono">mín(N, SMSS)</span> por cada ACK (<span class="mono">N</span> = bytes confirmados) → <strong>crece exponencialmente (×2 cada RTT)</strong>.</li>
+          <li><strong>¿Por qué existe?</strong> Arrancar con AIMD (+1/RTT) tardaría muchísimo en llenar la red; mandar toda la ventana de golpe saturaría routers. Slow Start acelera la llegada al punto de congestión.</li>
+          <li><strong>Cuándo se usa:</strong> al <strong>inicio</strong> de la conexión y tras un <strong>timeout</strong> (hasta alcanzar el nuevo <span class="mono">SSTHRESH</span>).</li>
+        </ul>
+      </div>
+      <div class="card accent-green">
+        <h3><span class="badge ca">2</span> Congestion Avoidance <span style="font-weight:400;color:var(--muted);font-size:14px">(Additive Increase)</span></h3>
+        <ul>
+          <li><strong>Regla:</strong> cuando <span class="mono">CWND ≥ SSTHRESH</span>, por cada ACK suma <span class="mono">SMSS × SMSS / CWND</span> (en paquetes: <span class="mono">W ← W + 1/W</span>) → <strong>+1 SMSS por RTT (lineal)</strong>.</li>
+          <li><strong>¿Por qué existe?</strong> Ya cerca de la capacidad de la red, conviene tantear despacio para no desbordar las colas bruscamente.</li>
+          <li><strong>Ante un timeout (retroalimentación negativa fuerte):</strong> fija <span class="mono">SSTHRESH = máx(FlightSize/2, 2×SMSS)</span>, <span class="mono">CWND = LW</span> (1 SMSS) y reinicia en <strong>Slow Start</strong>.</li>
+        </ul>
+      </div>
+      <div class="card accent-yellow">
+        <h3><span class="badge fr">3</span> Fast Retransmit <span style="font-weight:400;color:var(--muted);font-size:14px">(no esperar al RTO)</span></h3>
+        <ul>
+          <li><strong>Mecanismo:</strong> el receptor manda un ACK por cada segmento que recibe, aunque llegue fuera de orden (repitiendo el último byte consecutivo recibido = <strong>ACK duplicado</strong>).</li>
+          <li><strong>Disparador:</strong> al llegar <strong>3 ACKs duplicados</strong> del mismo byte, el emisor asume pérdida por congestión y <strong>retransmite enseguida sin esperar el timeout</strong>.</li>
+          <li><strong>En TCP Tahoe (sin Fast Recovery):</strong> además bajaba <span class="mono">SSTHRESH = CWND/2</span>, ponía <span class="mono">CWND = 1 SMSS</span> y volvía a Slow Start.</li>
+        </ul>
+      </div>
+      <div class="card accent-red">
+        <h3><span class="badge to">4</span> Fast Recovery <span style="font-weight:400;color:var(--muted);font-size:14px">(TCP Reno · evita Slow Start)</span></h3>
+        <ul>
+          <li><strong>Al 3er ACK duplicado:</strong> <span class="mono">SSTHRESH = máx(FlightSize/2, 2×SMSS)</span> y <strong><span class="mono">CWND = SSTHRESH + 3×SMSS</span></strong> (se "infla" porque 3 segmentos ya salieron de la red y están buffereados en el receptor).</li>
+          <li><strong>Por cada ACK dup adicional:</strong> <span class="mono">CWND += 1 SMSS</span> (sigue inflando para mantener el ACK clock andando).</li>
+          <li><strong>Al 1er ACK de datos nuevos:</strong> <strong><span class="mono">CWND = SSTHRESH</span></strong> (se "desinfla") y sigue directo en <strong>Congestion Avoidance (AIMD)</strong> → genera el <strong>diente de sierra</strong>. Solo vuelve a Slow Start si hay timeout.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Fase / Evento</th><th>Regla por ACK</th><th>Efecto por RTT / Acción</th><th>Intuición ("por qué")</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge ss">Slow Start</span><br><span class="mono">cwnd &lt; ssthresh</span></td>
+            <td class="mono">cwnd += 1 MSS</td>
+            <td><strong>Se duplica cada RTT</strong> (exponencial: 1, 2, 4, 8, 16…).</td>
+            <td>Llegar rápido a la capacidad del enlace sin mandar de golpe toda la ventana del receptor (<em>self-clocking</em>).</td>
+          </tr>
+          <tr>
+            <td><span class="badge ca">Congestion Avoidance</span><br><span class="mono">cwnd ≥ ssthresh</span></td>
+            <td class="mono">cwnd += MSS²/cwnd<br>(+1/W en paq.)</td>
+            <td><strong>+1 MSS por RTT</strong> (crecimiento lineal = <strong>AI</strong>).</td>
+            <td>Cerca del límite conviene tantear despacio (como manejar con niebla).</td>
+          </tr>
+          <tr>
+            <td><span class="badge fr">3 ACKs duplicados</span><br>(Fast Retransmit + Recovery)</td>
+            <td class="mono">ssthresh = cwnd/2<br>cwnd = ssthresh + 3</td>
+            <td>Retransmite sin esperar RTO. Al llegar ACK nuevo: <strong>cwnd = ssthresh</strong> (<strong>MD</strong>) y sigue lineal (<em>Reno</em>).</td>
+            <td><strong>Señal leve:</strong> se perdió un paquete, pero los siguientes están llegando → la red sigue andando. Genera el <strong>diente de sierra</strong>.</td>
+          </tr>
+          <tr>
+            <td><span class="badge to">Timeout (RTO)</span></td>
+            <td class="mono">ssthresh = cwnd/2<br>cwnd = 1 MSS</td>
+            <td>Cae a <strong>1 MSS</strong> y vuelve a <strong>Slow Start</strong> (además duplica RTO: <em>backoff</em>).</td>
+            <td><strong>Señal grave:</strong> no llega nada, el "caño" se vació. Hay que arrancar de cero.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4. Interactive Simulator AFTER all concepts & algorithms are crystal clear -->
+    <h3 class="subhead">4. Simulador interactivo de CWND / SSTHRESH y equidad AIMD</h3>
+    <div class="knob">
+      <div class="ctl-grid two" style="align-items:center">
+        <div>
+          <div style="font-weight:600;font-size:15px;margin-bottom:6px">Probá los 4 algoritmos paso a paso (1 clic = 1 evento)</div>
+          <div class="presets" style="margin-top:0">
+            <button type="button" class="btn primary" id="btnStep">+1 RTT (ACKs OK)</button>
+            <button type="button" class="btn warn" id="btnDup">3 ACKs dup (leve)</button>
+            <button type="button" class="btn danger" id="btnTo">Timeout / RTO (grave)</button>
+            <button type="button" class="btn ok" id="btnDemo">Cargar escenario completo</button>
+            <button type="button" class="btn" id="btnReset">Reiniciar</button>
+          </div>
+        </div>
+        <div class="ctl-grid two">
+          <div class="ctl-row">
+            <label><span>Variante de TCP</span></label>
+            <div class="presets" id="tcpVar">
+              <button type="button" data-v="reno" aria-pressed="true">TCP Reno (FR/FR)</button>
+              <button type="button" data-v="tahoe" aria-pressed="false">TCP Tahoe (sin FR)</button>
+            </div>
+          </div>
+          <div class="ctl-row">
+            <label for="initSs"><span>ssthresh inicial</span><span class="val sm" id="initSsV">16 MSS</span></label>
+            <input type="range" class="blue" id="initSs" min="8" max="24" step="2" value="16">
+          </div>
+        </div>
+      </div>
+
+      <div class="read" aria-live="polite">
+        <p id="tcpMsg"></p>
+        <div class="metrics">
+          <div class="metric"><div class="k">RTT actual</div><div class="v sm" id="mRtt">0</div></div>
+          <div class="metric"><div class="k">cwnd</div><div class="v sm blue" id="mCwnd">1 MSS</div></div>
+          <div class="metric"><div class="k">ssthresh</div><div class="v sm hot" id="mSst">16 MSS</div></div>
+          <div class="metric"><div class="k">Fase actual</div><div class="v sm" id="mPhase">Slow Start</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inst asym">
+      <div>
+        <div class="cap">
+          <h3>Evolución temporal de cwnd y ssthresh</h3>
+          <span class="key"><span><i class="sw blue"></i>cwnd (MSS)</span><span><i class="sw dash"></i>ssthresh</span><span><i class="sw dot"></i>pérdida</span></span>
+        </div>
+        <div class="fig tall" id="figCwnd"></div>
+      </div>
+      <div>
+        <div class="cap">
+          <h3>¿Por qué AIMD es equitativo? (Chiu &amp; Jain)</h3>
+          <span class="key"><span><i class="sw green"></i>diagonal justa x₁ = x₂</span></span>
+        </div>
+        <div class="fig tall" id="figAimd"></div>
+        <div class="presets" style="margin-top:10px;justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="btn primary" id="btnAimdStep">+1 ciclo AIMD</button>
+            <button type="button" class="btn" id="btnAimdReset">Reiniciar flujos</button>
+          </div>
+          <span class="mono" id="aimdJain" style="font-size:13.5px;font-weight:600">J = 0,68</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards two">
+      <div class="card accent-blue">
+        <h3>¿Cuándo vuelve CWND a 1 SMSS? (y velocidad inicial de TCP)</h3>
+        <ul>
+          <li>Al <strong>iniciar</strong> la conexión: arranca en <span class="mono">IW</span> (1–2 SMSS clásicamente, hoy hasta 10) → la <strong>velocidad inicial</strong> tras el handshake es <span class="mono">≈ IW · SMSS / RTT</span>, y se duplica cada RTT en Slow Start.</li>
+          <li>Ante un <strong>Timeout (RTO)</strong>: cae a <span class="mono">LW = 1 SMSS</span>.</li>
+          <li>Ante 3 ACKs dup en <strong>TCP Tahoe</strong> (porque no tiene Fast Recovery).</li>
+          <li>Al retomar después de un <strong>período ocioso (idle)</strong> mayor al RTO (<span class="mono">RW</span>).</li>
+        </ul>
+      </div>
+      <div class="card accent-green">
+        <h3>¿Por qué TCP es equitativo (y UDP no)? — clave oral de Righetti</h3>
+        <p>Con <strong>AIMD</strong> (<em>Additive Increase, Multiplicative Decrease</em> — demostrado por Chiu y Jain), si dos flujos comparten un cuello de botella con tasas <span class="mono">x₁ &gt; x₂</span>, ambos suben lo mismo (<span class="mono">+1 SMSS/RTT</span>, la diferencia <span class="mono">x₁ − x₂</span> no cambia) y ante una pérdida ambos se dividen por 2 (la diferencia <strong>se achica a la mitad</strong>). En pocos ciclos convergen a <span class="mono">C/n</span>.</p>
+        <p style="color:var(--muted)"><strong>Aclaración exacta de Righetti (oral 2021):</strong> cuando pregunta por qué TCP es equitativo <em>no</em> busca que menciones RED, sino esto: que TCP en los hosts reduce proporcionalmente el envío de todas las aplicaciones al congestionarse. <strong>UDP</strong> (<em>User Datagram Protocol</em>) no tiene control de congestión: sigue mandando igual ante pérdidas y desplaza a TCP. Además, TCP es justo <em>por flujo</em> (no por usuario) y favorece a los flujos de <strong>menor RTT</strong>.</p>
+      </div>
+    </div>
+
+    <!-- 5. Adaptive RTO — always asked alongside Congestion Control by Righetti -->
+    <h3 class="subhead">5. El Timeout adaptativo (RTO) en TCP — muy tomado por Righetti junto a congestión</h3>
+    <div class="f-grid two" style="margin-top:8px">
+      <div class="fbox" style="margin-top:0">
+        <h3>¿Por qué el RTO tiene que ser adaptativo (y es un lazo cerrado)?</h3>
+        <p>El <strong>RTO</strong> (<em>Retransmission Timeout</em>) es el tiempo máximo que espera el emisor por un ACK antes de declarar perdido el segmento, retransmitirlo y <strong>tirar CWND a 1 SMSS</strong>. Si el RTO es demasiado corto, dispara retransmisiones innecesarias que empeoran la congestión; si es demasiado largo, la conexión queda congelada ante una pérdida real.</p>
+        <p>A diferencia de un enlace punto a punto de capa 2, en Internet el <strong>RTT</strong> varía constantemente según el ruteo y el llenado de las colas. Por eso el RTO se estima dinámicamente a partir de cada muestra <span class="mono">SampleRTT</span>: es otro <strong>lazo cerrado de Teoría de Control</strong> (corrige la estimación en cada paso usando el error <span class="mono">SampleRTT − EstimatedRTT</span>, y las retransmisiones modifican la carga y el RTT de la red).</p>
+        <p style="color:var(--muted)"><strong>Dos trampas clásicas de Righetti:</strong> (1) Los <strong>ACKs duplicados NO se usan para medir RTT</strong> (solo sirven para Fast Retransmit). (2) El <strong>RTO de TCP (capa 4)</strong> no tiene nada que ver con el <strong>TTL</strong> (<em>Time To Live</em>, contador de saltos de IP en capa 3).</p>
+      </div>
+      <div class="fbox" style="margin-top:0">
+        <h3>Evolución de las fórmulas: Karn/Partridge y Jacobson/Karels (RFC 6298)</h3>
+        <div class="formula">SRTT = (1 − α)·SRTT + α·R' &nbsp;&nbsp;(α = 1/8)<br>RTTVAR = (1 − β)·RTTVAR + β·|SRTT − R'| &nbsp;&nbsp;(β = 1/4)<br>RTO = SRTT + 4 · RTTVAR</div>
+        <ul class="def-list">
+          <li><b>Original (RFC 793)</b>: hacía un EWMA del RTT y ponía <span class="mono">RTO = 2·EstimatedRTT</span>. Fallaba cuando el RTT tenía mucha varianza o cuando se retransmitía.</li>
+          <li><b>Karn / Partridge (1987)</b>: resuelve la <em>ambigüedad de retransmisión</em> (si retransmitís y llega un ACK, no sabés si corresponde al 1er envío o al 2do): <strong>ignora muestras de segmentos retransmitidos</strong> y aplica <strong>backoff exponencial</strong> (duplica el RTO tras cada timeout seguido, estabilizando la congestión).</li>
+          <li><b>Jacobson / Karels (1988)</b>: suma <strong>4 veces la desviación</strong> (<span class="mono">RTTVAR</span>, estimada también con un filtro EWMA). Si la red es estable (<span class="mono">RTTVAR ≈ 0</span>), <span class="mono">RTO ≈ SRTT</span>; si oscila mucho, el margen de seguridad crece solo.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="bridge">
+      <strong>¿Cómo sigue la historia? →</strong> Ya entendemos toda la maquinaria: las colas de los routers, RED, las ventanas de TCP, el diente de sierra de AIMD y el RTO. Ahora respondamos la pregunta práctica favorita de Righetti: <strong>¿qué velocidad real en Mbps consigue una conexión TCP con todo esto funcionando?</strong>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECCIÓN 4: PERFORMANCE DE TCP (MATHIS) ==================== -->
+<section class="band" id="perf">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Sección 4 · Lo que faltó en Hoja 7 · Enfoque Mesa Righetti</div>
+        <h2>Performance de TCP: regla T &lt; W/C, límite de 64 KB, Mathis y escenarios reales</h2>
+        <p class="lede">Acá conectamos el diente de sierra de TCP con la velocidad real en Mbps: cómo limita la ventana, qué relación tiene la fórmula de Mathis con la ventana deslizante de capa 2 y cómo diagnosticar descargas lentas.</p>
+      </div>
+      <span class="tag-pill hot">T &lt; W/C · Mathis vs N2 · FTP vs Netflix</span>
+    </div>
+
+    <div class="story">
+      <h3>De la ventana deslizante a la velocidad real: el techo W / RTT</h3>
+      <p>En <strong>cualquier</strong> protocolo de ventana deslizante (tanto en capa 2 como en TCP de capa 4), el emisor puede tener como máximo <span class="mono">W</span> bits en vuelo sin confirmar y tarda <span class="mono">RTT</span> segundos en recibir los ACKs que le permiten volver a mandar. Por eso la tasa de transferencia nunca puede superar <strong><span class="mono">W / RTT</span></strong> (ni tampoco la capacidad física <span class="mono">C</span> del enlace): <span class="mono">Throughput = mín(C, W / RTT)</span>.</p>
+      <p>De ahí salen las <strong>dos grandes preguntas de Performance de Righetti</strong>: (1) cuando <em>no</em> hay pérdidas, ¿qué tamaño mínimo de ventana necesitás para llenar el enlace al 100% (regla <span class="mono">T &lt; W/C</span> y límite de 64 KB sin <em>Window Scale</em>)?; y (2) cuando <em>sí</em> hay pérdidas y actúa el control de congestión de TCP Reno en diente de sierra, ¿cuál es el throughput promedio (fórmula de <strong>Mathis</strong>)?</p>
+    </div>
+
+    <div class="f-grid two" style="margin-top:0;margin-bottom:20px">
+      <div class="fbox" style="margin-top:0">
+        <h3>Regla empírica T &lt; W / C y límite de 64 KB (sin pérdidas)</h3>
+        <div class="formula">T &lt; W / C &nbsp;⟺&nbsp; W &gt; C · T = BDP</div>
+        <ul class="def-list">
+          <li><b>T</b> [segundos, s]: tiempo de ida y vuelta (<strong>RTT</strong>).</li>
+          <li><b>W</b> [bits]: tamaño de la ventana de envío.</li>
+          <li><b>C</b> [bits/s, bps]: capacidad (tasa de transmisión) del enlace.</li>
+          <li><b>BDP = C · T</b> [bits]: <em>Bandwidth-Delay Product</em> (Producto Ancho de Banda × Retardo = cuántos bits "entran volando en el caño" durante un RTT).</li>
+        </ul>
+        <p style="margin-top:8px"><strong>Significado físico:</strong> <span class="mono">W/C</span> es lo que tarda el emisor en transmitir la ventana completa. Si el primer ACK vuelve <strong>antes</strong> de terminar de enviarla (<span class="mono">T &lt; W/C</span>), el emisor nunca queda ocioso y usa el 100% del canal. Si no, manda <span class="mono">W</span> y se frena a esperar, bajando a <span class="mono">W/T</span>.</p>
+        <p style="color:var(--muted)"><strong>Límite de 64 KB y Window Scale:</strong> el campo <span class="mono">AdvertisedWindow</span> en el header TCP mide 16 bits → máximo <strong>65.535 bytes (64 KB)</strong>. Con <span class="mono">RTT = 100 ms</span> eso limita la tasa a ~5,2 Mbps aunque tengas fibra de 1 Gbps. Para superarlo se negocia la opción <strong>Window Scale</strong> (WS) en el segmento <span class="mono">SYN</span>, que multiplica la ventana por <span class="mono">2ˢ</span> (hasta 1 GB).</p>
+      </div>
+      <div class="fbox" style="margin-top:0">
+        <h3>Fórmula de Mathis (1997): cuando mandan las pérdidas</h3>
+        <div class="formula">BW = (MSS / RTT) · (C / √p) &nbsp;&nbsp;con C = √(3/2) ≈ 1,22</div>
+        <ul class="def-list">
+          <li><b>BW</b> [bits/s]: throughput promedio de TCP Reno en estado estacionario (usando <span class="mono">MSS</span> en bits). <em>¡Ojo con Righetti! Aunque el paper escribe "BW", acá es tasa de transferencia en bps, NO ancho de banda físico en Hz.</em></li>
+          <li><b>MSS</b> [bytes o bits]: <em>Maximum Segment Size</em> (datos útiles por segmento, sin headers TCP/IP).</li>
+          <li><b>RTT</b> [s]: tiempo de ida y vuelta (asumido constante, sin colas variables).</li>
+          <li><b>p</b> [adimensional]: probabilidad de pérdida de un paquete (ej. <span class="mono">10⁻⁴ = 0,01%</span>).</li>
+          <li><b>C ≈ 1,22</b> [adimensional]: constante geométrica del diente de sierra (<em>¡no confundir con la capacidad C de la regla T &lt; W/C!</em>).</li>
+        </ul>
+        <p style="margin-top:8px"><strong>Relación con Ventana Deslizante de Capa 2 (la pregunta más repetida):</strong> en capa 2 sin errores es <span class="mono">BW = (MSS/RTT) · W</span> con <span class="mono">W</span> <strong>fija</strong>. Mathis tiene <strong>exactamente la misma forma</strong>, pero en TCP la ventana oscila por AIMD y <span class="mono">C / √p</span> (= <span class="mono">3W_máx / 4</span>) es la <strong>ventana promedio en segmentos</strong>, gobernada por <span class="mono">p</span>.</p>
+      </div>
+    </div>
+
+    <div class="knob">
+      <div class="ctl-grid three">
+        <div class="ctl-row">
+          <label for="pMss"><span>MSS (tamaño de segmento)</span><span class="val sm" id="pMssV">1460 B</span></label>
+          <input type="range" class="blue" id="pMss" min="536" max="1460" step="4" value="1460">
+        </div>
+        <div class="ctl-row">
+          <label for="pRtt"><span>RTT (ida y vuelta)</span><span class="val sm" id="pRttV">100 ms</span></label>
+          <input type="range" id="pRtt" min="5" max="300" step="5" value="100">
+        </div>
+        <div class="ctl-row">
+          <label for="pLoss"><span>Prob. de pérdida p</span><span class="val sm" id="pLossV">0,010% (10⁻⁴)</span></label>
+          <input type="range" id="pLoss" min="0" max="100" step="1" value="50">
+        </div>
+      </div>
+
+      <div class="presets" id="perfPresets">
+        <button type="button" data-sc="std">Típico (100 ms · p=10⁻⁴)</button>
+        <button type="button" data-sc="usa">FTP a EE.UU. (180 ms · p=0,1% · Final 2024)</button>
+        <button type="button" data-sc="wifi">Wi-Fi ruidoso (30 ms · p=1%)</button>
+        <button type="button" data-sc="noloss">Sin pérdidas (p=0 · manda 64 KB)</button>
+      </div>
+
+      <div class="read" aria-live="polite">
+        <div class="metrics">
+          <div class="metric"><div class="k">Throughput Mathis</div><div class="v blue" id="outMathis">—</div></div>
+          <div class="metric"><div class="k">Ventana prom. (3W/4)</div><div class="v sm" id="outWavg">—</div></div>
+          <div class="metric"><div class="k">Tope 64 KB / RTT (sin WS)</div><div class="v sm" id="outCap64">—</div></div>
+          <div class="metric"><div class="k">Throughput efectivo*</div><div class="v sm ok" id="outEff">—</div></div>
+        </div>
+        <p id="perfMsg" style="margin-top:10px"></p>
+      </div>
+    </div>
+
+    <div class="inst">
+      <div>
+        <div class="cap">
+          <h3>1. Diente de sierra en estado estacionario (Mathis)</h3>
+          <span class="key"><span><i class="sw blue"></i>cwnd (entre W/2 y W)</span><span><i class="sw dash"></i>ventana promedio 3W/4 = C/√p</span></span>
+        </div>
+        <div class="fig" id="figSaw"></div>
+      </div>
+      <div>
+        <div class="cap">
+          <h3>2. Impacto del RTT y de p en el throughput</h3>
+          <span class="key"><span><i class="sw blue"></i>Mathis (p actual)</span><span><i class="sw"></i>tope 64 KB/RTT</span></span>
+        </div>
+        <div class="fig" id="figMathisCurve"></div>
+      </div>
+    </div>
+
+    <div class="cards two">
+      <div class="card accent-yellow">
+        <h3>Hipótesis de Mathis (y cuándo deja de valer)</h3>
+        <ul>
+          <li><strong>Estado estacionario en Congestion Avoidance:</strong> asume que ya pasó el arranque (sin Slow Start ni timeouts) y que cada pérdida se detecta por <strong>3 ACKs duplicados</strong> (baja a <span class="mono">W/2</span>).</li>
+          <li><strong>Pérdidas periódicas</strong> (1 cada <span class="mono">1/p</span> paquetes), <strong>RTT constante</strong> (sin colas variables), sin límite de <span class="mono">RWND</span> ni del enlace, y con datos siempre listos para enviar.</li>
+          <li><strong>Impacto directo de cada variable:</strong> <span class="mono">BW ∝ MSS</span> (segmentos más grandes rinden más), <span class="mono">BW ∝ 1/RTT</span> (conexiones lejanas rinden menos → injusticia por RTT) y <span class="mono">BW ∝ 1/√p</span> (en Wi-Fi con errores físicos, TCP los confunde con congestión y desploma su tasa).</li>
+          <li><strong>Si p → 0:</strong> Mathis daría ∞ y no aplica; ahí mandan el techo <span class="mono">W / RTT</span> (64 KB sin Window Scale) y la capacidad del enlace.</li>
+        </ul>
+      </div>
+      <div class="card accent-red">
+        <h3>Cómo resolver los escenarios reales de Righetti (Final 26/07/2024 y 2017)</h3>
+        <p>En sus escritos recientes (ej. fibra 100/10 Mbps + Wi-Fi 4 compartido + bajar 800 GB por <strong>FTP</strong> — <em>File Transfer Protocol</em> — desde EE.UU. vs <strong>Netflix</strong>), la tasa real es el <strong>mínimo de toda la cadena</strong>:</p>
+        <ul>
+          <li><strong>Wi-Fi compartido (IEEE 802.11):</strong> medio <em>half-duplex</em> compartido (throughput real ≈ 50% del máximo teórico). Dispositivos lejanos (ej. en el jardín) bajan su modulación y ocupan el aire más tiempo, frenando a todos (<em>anomalía de 802.11</em>).</li>
+          <li><strong>Subida (upstream) saturada (10 Mbps):</strong> si otros suben archivos o usan P2P, se encolan los <strong>ACKs</strong> de vuelta y frenan el <em>ACK Clock</em> de tu descarga.</li>
+          <li><strong>Distancia a EE.UU. (RTT ≈ 150–200 ms):</strong> la señal en fibra/cobre viaja a <strong>v ≈ ⅔ c ≈ 2×10⁸ m/s</strong> (<em>¡nunca digas velocidad de la luz en el vacío!</em>). Contratar más Mbps <strong>no baja</strong> el tiempo de propagación. Con RTT alto + pérdidas en la ruta, Mathis te clava el techo en una sola conexión FTP.</li>
+          <li><strong>Por qué Netflix anda mucho mejor (aun sobre TCP):</strong> sirve desde servidores <strong>CDN</strong> (<em>Content Delivery Network</em>, red de distribución de contenidos) locales en tu ISP → <strong>RTT bajísimo</strong> y casi sin pérdidas, más <em>buffering</em> anticipado, bitrate adaptativo y varias conexiones.</li>
+        </ul>
+      </div>
+    </div>
+
+    <details style="margin-top:16px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 16px">
+      <summary style="font-weight:600;cursor:pointer">Por si te piden la deducción de Mathis (4 pasos cortos)</summary>
+      <ol style="margin:10px 0 4px;padding-left:20px;font-size:15px">
+        <li>La ventana oscila entre <span class="mono">W/2</span> y <span class="mono">W</span> creciendo 1 segmento por RTT → cada ciclo dura <strong><span class="mono">(W/2) · RTT</span></strong> segundos.</li>
+        <li>Paquetes enviados por ciclo = área del trapecio bajo el diente de sierra: <span class="mono">(W/2)² + ½(W/2)² = <strong>(3/8) W²</strong></span>.</li>
+        <li>Como ocurre 1 pérdida por ciclo (esperanza geométrica = <span class="mono">1/p</span>): <span class="mono">(3/8)W² = 1/p  ⇒  <strong>W = √(8 / 3p)</strong></span>.</li>
+        <li>Throughput = datos por ciclo / duración del ciclo: <span class="mono">BW = [MSS · (3/8)W²] / [RTT · (W/2)] = (MSS/RTT) · (3W/4) = <strong>(MSS/RTT) · √(3/2) / √p</strong></span>.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- ==================== SECCIÓN 5: REPASO DE FINAL Y FLASHCARDS ==================== -->
+<section class="band alt" id="final">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Sección 5 · Directo a la Mesa Righetti</div>
+        <h2>Cómo contestarlo en el final + trampas de Righetti + autoevaluación</h2>
+        <p class="lede">En la mesa Righetti, el oral evalúa si entendiste los conceptos de fondo (y <strong>descalifica errores básicos de concepto</strong>). Acá tenés las respuestas modelo, las 9 trampas que tenés que esquivar y 8 flashcards de finales reales.</p>
+      </div>
+    </div>
+
+    <div class="answer">
+      <div class="model">
+        <h3>Plantilla ganadora: RED como lazo cerrado</h3>
+        <p><strong>1)</strong> Un sistema de control automático de lazo cerrado mide la salida (<em>variables reguladas</em>), la compara con un objetivo (<em>set point</em>) para calcular el <em>error</em> y aplica una acción correctiva con realimentación negativa. <strong>2)</strong> En RED, el lazo cerrado lo forma la interacción <strong>router (RED) + emisores TCP</strong>: el router mide el largo promedio de cola (<span class="mono">AvgLen</span>, filtro pasabajos EWMA) contra <span class="mono">[MinTh, MaxTh]</span>; la función de probabilidad de RED (controlador) calcula <span class="mono">P</span> y descarta paquetes al azar (actuador); ~1 RTT después, el emisor TCP detecta la pérdida implícitamente (3 ACKs dup o timeout) y reduce su <span class="mono">CWND</span>, bajando la tasa de entrada y vaciando la cola. <strong>3)</strong> RED solo no cierra el lazo (con tráfico UDP no funciona). Al descartar temprano y al azar de a pocos flujos, rompe la <strong>sincronización global</strong> de <em>tail drop</em> y mejora la utilización del enlace.</p>
+      </div>
+      <div class="warn-box">
+        <h3>Las 9 trampas clásicas (ojo especialmente con Righetti)</h3>
+        <ul>
+          <li><strong>Ancho de banda (Hz) ≠ tasa de transferencia (bps):</strong> error grave en el oral de Righetti. En física es un rango de frecuencias en Hz; en Mathis se escribe <span class="mono">BW</span> por costumbre del paper pero es throughput en bps.</li>
+          <li><strong>Velocidad de propagación ≠ velocidad de la luz en el vacío (c):</strong> en fibra/cobre es <span class="mono">≈ ⅔ c ≈ 2×10⁸ m/s</span>. Subir los Mbps contratados <strong>no</strong> baja el tiempo de propagación ni el ping base.</li>
+          <li><strong>Lazo abierto ≠ lazo cerrado implícito:</strong> deducir congestión por timeouts es <em>lazo cerrado implícito</em> (hay feedback). Lazo abierto es <em>no medir la red</em> (Leaky/Token Bucket, reserva).</li>
+          <li><strong>Control de flujo ≠ control de congestión:</strong> flujo protege el buffer del receptor (<span class="mono">RWND</span>); congestión protege el interior de la red (<span class="mono">CWND</span>).</li>
+          <li><strong>Equidad de TCP ≠ RED:</strong> en el oral de 2021 Righetti remarcó que TCP es equitativo por <strong>AIMD en los hosts</strong> (no por RED en los routers).</li>
+          <li><strong>Tail drop no achica la ventana:</strong> tail drop solo descarta en el router (N3); el que baja <span class="mono">CWND</span> es siempre TCP en el host (N4).</li>
+          <li><strong>Estado estacionario de TCP ≠ Slow Start:</strong> Slow Start es solo arranque / post-timeout; el estado estacionario es el diente de sierra de <strong>Congestion Avoidance (AIMD)</strong>.</li>
+          <li><strong>RTO ≠ TTL y ACKs dup ≠ muestra RTT:</strong> RTO es el temporizador adaptativo de TCP (N4); TTL es el contador de saltos de IP (N3). Los ACKs duplicados disparan Fast Retransmit pero <em>no</em> se usan para estimar RTT.</li>
+          <li><strong>Más buffer ≠ mejor QoS:</strong> agrandar colas sin control dispara el retardo (<em>bufferbloat</em>) y los timeouts.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quiz-bar">
+      <h3 style="margin:0">Autoevaluación activa (8 preguntas reales de Mesa Righetti)</h3>
+      <div class="prog">
+        <span id="qProgTxt">0 de 8 dominadas</span>
+        <i><b id="qProgBar" style="width:0%"></b></i>
+      </div>
+    </div>
+
+    <div class="q-grid" id="qGrid"></div>
+
+    <p class="note">Fuentes integradas: tus apuntes de clase (7 hojas), <em>Congestion-1C-2023.pdf</em>, <em>TdC_Resumen_Final_P2.pdf</em> (págs. 73–84), <code>resumen.md</code> y finales de Mesa Righetti en <code>finales_cubawiki.md</code>. *En el laboratorio de Mathis, el throughput efectivo toma el mínimo entre Mathis y el tope de 64 KB/RTT cuando no hay Window Scale (suponiendo enlace con capacidad mayor).</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+{
+const byId = id => document.getElementById(id);
+const r1 = n => Math.round(n * 10) / 10;
+const fmt = (n, d = 2) => n.toFixed(d).replace('.', ',');
+
+/* ==================== THEME TOGGLE ==================== */
+const themeBtn = byId('themeBtn');
+const themes = ['auto', 'light', 'dark'];
+let tIdx = Math.max(0, themes.indexOf(localStorage.getItem('redes-theme') || localStorage.getItem('cong-theme') || 'auto'));
+function applyTheme() {
+  const t = themes[tIdx];
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  themeBtn.textContent = 'Tema: ' + (t === 'auto' ? 'auto' : t === 'light' ? 'claro' : 'oscuro');
+  localStorage.setItem('redes-theme', t);
+}
+themeBtn.addEventListener('click', () => { tIdx = (tIdx + 1) % themes.length; applyTheme(); });
+applyTheme();
+
+/* ==================== SECTION 1: M/M/m & POWER ==================== */
+const st1 = { rho: 0.70, m: 1 };
+
+// Erlang C normalized response time T/S for M/M/m with utilization rho < 1
+function mmmNormDelay(rho, m) {
+  if (rho >= 0.995) return Infinity;
+  if (m === 1) return 1 / (1 - rho);
+  const a = m * rho;
+  let sum = 0, term = 1;
+  for (let k = 0; k < m; k++) {
+    if (k > 0) term *= a / k;
+    sum += term;
+  }
+  const last = (term * a / m) / (1 - rho);
+  const pw = last / (sum + last);
+  return 1 + pw / (m * (1 - rho));
+}
+
+// Smooth C-infinity conceptual network load curves (peak Power dead-on at Knee = 0.70)
+function netThroughput(x) {
+  const sat = x / Math.pow(1 + Math.pow(x / 0.88, 8), 1 / 8);
+  const cliff = 1 / (1 + Math.exp(16 * (x - 1.04)));
+  return sat * cliff;
+}
+function netDelay(x) {
+  return 0.15 + 0.85 * (1 - Math.exp(-Math.pow(x / 1.03, 10.5)));
+}
+function netPower(x) {
+  return netThroughput(x) / netDelay(x);
+}
+const MAX_NET_POWER = netPower(0.695);
+
+function plotMM(el) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 46, mr = 18, mt = 24, mb = 32;
+  const x = v => ml + (v / 1.05) * (W - ml - mr);
+  const yMax = 12;
+  const y = v => mt + (1 - Math.min(v, yMax) / yMax) * (H - mt - mb);
+  let g = '';
+
+  // Risk zone shading
+  const xRisk = x(0.80), xOne = x(1.0);
+  g += `<rect x="${xRisk}" y="${mt}" width="${xOne - xRisk}" height="${H - mt - mb}" fill="var(--band)" opacity=".65"/>`;
+  g += `<rect x="${xOne}" y="${mt}" width="${W - mr - xOne}" height="${H - mt - mb}" fill="var(--rxSoft)"/>`;
+
+  [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(t => {
+    g += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${mt}" y2="${H - mb}"/>`;
+    g += `<text x="${x(t)}" y="${H - 10}" text-anchor="middle">${fmt(t, 1)}</text>`;
+  });
+  [0, 3, 6, 9, 12].forEach(v => {
+    g += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text x="${ml - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  });
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${H - mb}" y2="${H - mb}"/>`;
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<line stroke="var(--rx)" stroke-width="1.5" stroke-dasharray="4 4" x1="${xOne}" x2="${xOne}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<text class="hot" x="${xOne - 8}" y="${mt - 7}" text-anchor="end">ρ = 1 (colapso)</text>`;
+  g += `<text x="${ml + 6}" y="${mt - 7}">T/S (retardo normalizado)</text>`;
+
+  // Reference M/M/1 curve if m > 1
+  if (st1.m > 1) {
+    let d1 = '';
+    for (let i = 0; i <= 140; i++) {
+      const r = 0.01 + (0.93 * i / 140);
+      const val = mmmNormDelay(r, 1);
+      if (val > yMax) break;
+      d1 += (i ? 'L' : 'M') + r1(x(r)) + ' ' + r1(y(val));
+    }
+    g += `<path d="${d1}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75"/>`;
+  }
+
+  // Active M/M/m curve
+  let dm = '';
+  for (let i = 0; i <= 180; i++) {
+    const r = 0.01 + (0.985 * i / 180);
+    const val = mmmNormDelay(r, st1.m);
+    if (val > yMax) { dm += 'L' + r1(x(r)) + ' ' + r1(y(yMax)); break; }
+    dm += (i ? 'L' : 'M') + r1(x(r)) + ' ' + r1(y(val));
+  }
+  g += `<path d="${dm}" fill="none" stroke="var(--rx)" stroke-width="3" stroke-linejoin="round"/>`;
+
+  // Current operating point
+  const rc = Math.min(st1.rho, 1.03);
+  const val = mmmNormDelay(st1.rho, st1.m);
+  g += `<line class="thr" x1="${x(rc)}" x2="${x(rc)}" y1="${mt}" y2="${H - mb}"/>`;
+  if (Number.isFinite(val) && val <= yMax) {
+    g += `<circle cx="${x(rc)}" cy="${y(val)}" r="6" fill="var(--rx)" stroke="var(--bg)" stroke-width="2"/>`;
+    const leftSide = x(rc) > W - 120;
+    g += `<text class="strong" x="${leftSide ? x(rc) - 10 : x(rc) + 10}" y="${Math.max(y(val) - 8, mt + 16)}" text-anchor="${leftSide ? 'end' : 'start'}">m=${st1.m}: ${fmt(val, 2)}×</text>`;
+  } else {
+    g += `<circle cx="${x(rc)}" cy="${mt + 8}" r="6" fill="var(--rx)" stroke="var(--bg)" stroke-width="2"/>`;
+    g += `<text class="hot" x="${x(0.76)}" y="${mt + 20}" text-anchor="end">T/S → ∞</text>`;
+  }
+
+  el.innerHTML = `<svg role="img" aria-label="Retardo normalizado en cola M/M/${st1.m}">${g}</svg>`;
+}
+
+function plotPower(el) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 34, mr = 18, mt = 26, mb = 32;
+  const xMax = 1.32;
+  const x = v => ml + (v / xMax) * (W - ml - mr);
+  const y = v => mt + (1 - Math.max(0, Math.min(1, v))) * (H - mt - mb);
+  let g = '';
+
+  // Knee & Cliff guides
+  const xKnee = x(0.70), xCliff = x(0.96);
+  g += `<rect x="${xCliff}" y="${mt}" width="${W - mr - xCliff}" height="${H - mt - mb}" fill="var(--rxSoft)"/>`;
+  g += `<line stroke="var(--green)" stroke-width="1.3" stroke-dasharray="3 3" x1="${xKnee}" x2="${xKnee}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<line stroke="var(--rx)" stroke-width="1.3" stroke-dasharray="3 3" x1="${xCliff}" x2="${xCliff}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<text class="green" x="${xKnee}" y="${mt - 8}" text-anchor="middle">Knee (óptimo)</text>`;
+  g += `<text class="hot" x="${xCliff}" y="${mt - 8}" text-anchor="middle">Cliff (colapso)</text>`;
+
+  [0, 0.4, 0.70, 1.0, 1.3].forEach(t => {
+    g += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${mt}" y2="${H - mb}"/>`;
+  });
+  [0, 0.5, 1].forEach(v => {
+    g += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}"/>`;
+  });
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${H - mb}" y2="${H - mb}"/>`;
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<text x="${(ml + W - mr) / 2}" y="${H - 8}" text-anchor="middle">Carga ofrecida →</text>`;
+
+  // Normalize power smoothly to [0, 0.92]
+  const maxP = MAX_NET_POWER;
+  let dT = '', dD = '', dP = '';
+  for (let i = 0; i <= 140; i++) {
+    const xv = xMax * i / 140;
+    dT += (i ? 'L' : 'M') + r1(x(xv)) + ' ' + r1(y(netThroughput(xv)));
+    dD += (i ? 'L' : 'M') + r1(x(xv)) + ' ' + r1(y(netDelay(xv)));
+    dP += (i ? 'L' : 'M') + r1(x(xv)) + ' ' + r1(y(0.92 * netPower(xv) / maxP));
+  }
+  g += `<path d="${dT}" fill="none" stroke="var(--blue)" stroke-width="2.6"/>`;
+  g += `<path d="${dD}" fill="none" stroke="var(--rx)" stroke-width="2.4"/>`;
+  g += `<path d="${dP}" fill="none" stroke="var(--green)" stroke-width="2.6"/>`;
+
+  // Current cursor
+  const xc = x(st1.rho);
+  g += `<line stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 3" x1="${xc}" x2="${xc}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<circle cx="${xc}" cy="${y(netThroughput(st1.rho))}" r="4.5" fill="var(--blue)" stroke="var(--bg)" stroke-width="1.5"/>`;
+  g += `<circle cx="${xc}" cy="${y(netDelay(st1.rho))}" r="4.5" fill="var(--rx)" stroke="var(--bg)" stroke-width="1.5"/>`;
+  g += `<circle cx="${xc}" cy="${y(0.92 * netPower(st1.rho) / maxP)}" r="5" fill="var(--green)" stroke="var(--bg)" stroke-width="1.5"/>`;
+
+  el.innerHTML = `<svg role="img" aria-label="Curvas de Throughput, Delay y Potencia en función de la carga">${g}</svg>`;
+}
+
+function renderSec1() {
+  const rho = st1.rho;
+  byId('rhoVal').textContent = fmt(rho, 2);
+  const d = mmmNormDelay(rho, st1.m);
+  const pPct = Math.min(100, Math.round(100 * netPower(rho) / MAX_NET_POWER));
+
+  let reg = '', msg = '', cls = '';
+  if (rho < 0.55) {
+    reg = 'Subutilizada'; cls = 'blue';
+    msg = 'Delay bajo y estable, pero el enlace está ocioso: se desaprovecha capacidad.';
+  } else if (rho <= 0.80) {
+    reg = 'Óptimo (Knee)'; cls = 'ok';
+    msg = 'Zona ideal (codo): máxima Potencia = Throughput/Delay. Las colas son cortas y el enlace se aprovecha bien.';
+  } else if (rho < 1.0) {
+    reg = 'Zona de riesgo'; cls = 'hot';
+    msg = `Cerca de ρ = 1 la cola crece muy rápido (${Number.isFinite(d) ? fmt(d, 1) + '× el tiempo de servicio' : '∞'}). Incluso con m = ${st1.m} servidores, el retardo se dispara.`;
+  } else {
+    reg = 'Colapso (Cliff)'; cls = 'hot';
+    msg = 'Sobrecarga sostenida (ρ ≥ 1): la cola se desborda, los descartes y retransmisiones saturan la red, el delay tiende a ∞ y el goodput cae a 0.';
+  }
+
+  byId('rhoMsg').textContent = msg;
+  const regEl = byId('rhoReg'); regEl.textContent = reg; regEl.className = 'v sm ' + cls;
+  byId('rhoDelay').textContent = Number.isFinite(d) ? fmt(d, 2) + ' × S' : '∞ (satura)';
+  byId('rhoPow').textContent = pPct + '% del máx.';
+
+  document.querySelectorAll('#rhoPresets button').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.rho - rho) < 0.015)));
+  document.querySelectorAll('#mPresets button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === st1.m)));
+  plotMM(byId('figMM'));
+  plotPower(byId('figPower'));
+}
+
+byId('rhoSlider').addEventListener('input', e => { st1.rho = +e.target.value; renderSec1(); });
+document.querySelectorAll('#rhoPresets button').forEach(b => b.addEventListener('click', () => {
+  st1.rho = +b.dataset.rho; byId('rhoSlider').value = st1.rho; renderSec1();
+}));
+document.querySelectorAll('#mPresets button').forEach(b => b.addEventListener('click', () => {
+  st1.m = +b.dataset.m; renderSec1();
+}));
+
+/* ==================== SECTION 2: RED & CLOSED LOOP ==================== */
+const st2 = { min: 20, max: 40, maxP: 0.10, w: 0.08, probe: 30, loopKey: 'sistema' };
+// Synthetic queue sample trace: calm -> short burst (should be filtered!) -> sustained congestion -> recovery
+const SAMPLES_Q = [
+  6,8,7,9,8, 36,44,32,12,9, 8,10,9,11,10,
+  14,18,22,26,30, 35,38,42,46,49, 48,45,47,44,41,
+  36,30,25,21,18, 15,13,12,10,9
+];
+
+function computeEwma(w) {
+  const out = [];
+  let avg = SAMPLES_Q[0];
+  for (const s of SAMPLES_Q) {
+    avg = (1 - w) * avg + w * s;
+    out.push(avg);
+  }
+  return out;
+}
+
+function redDropProb(avg) {
+  if (avg <= st2.min) return 0;
+  if (avg >= st2.max) return 1;
+  return st2.maxP * (avg - st2.min) / Math.max(1, st2.max - st2.min);
+}
+
+function plotEwma(el) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 38, mr = 14, mt = 20, mb = 30;
+  const n = SAMPLES_Q.length - 1;
+  const yMax = 60;
+  const x = i => ml + (i / n) * (W - ml - mr);
+  const y = v => mt + (1 - Math.min(v, yMax) / yMax) * (H - mt - mb);
+  let g = '';
+
+  // Threshold bands
+  const yMin = y(st2.min), yMaxT = y(st2.max);
+  g += `<rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${Math.max(0, yMaxT - mt)}" fill="var(--rxSoft)"/>`;
+  g += `<rect x="${ml}" y="${yMaxT}" width="${W - ml - mr}" height="${Math.max(0, yMin - yMaxT)}" fill="var(--band)" opacity=".6"/>`;
+  g += `<rect x="${ml}" y="${yMin}" width="${W - ml - mr}" height="${Math.max(0, H - mb - yMin)}" fill="var(--greenSoft)" opacity=".55"/>`;
+
+  [0, 20, 40, 60].forEach(v => {
+    g += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  });
+  g += `<line stroke="var(--green)" stroke-width="1.4" stroke-dasharray="4 3" x1="${ml}" x2="${W - mr}" y1="${yMin}" y2="${yMin}"/>`;
+  g += `<line stroke="var(--rx)" stroke-width="1.4" stroke-dasharray="4 3" x1="${ml}" x2="${W - mr}" y1="${yMaxT}" y2="${yMaxT}"/>`;
+  g += `<text class="green" x="${W - mr - 4}" y="${yMin - 4}" text-anchor="end">MinTh=${st2.min}</text>`;
+  g += `<text class="hot" x="${W - mr - 4}" y="${yMaxT - 4}" text-anchor="end">MaxTh=${st2.max}</text>`;
+
+  // Annotations
+  g += `<text x="${x(6)}" y="${mt + 13}" text-anchor="middle">ráfaga corta</text>`;
+  g += `<text x="${x(25)}" y="${mt + 13}" text-anchor="middle">congestión sostenida</text>`;
+
+  // SampleLen path
+  let ds = '';
+  SAMPLES_Q.forEach((v, i) => { ds += (i ? 'L' : 'M') + r1(x(i)) + ' ' + r1(y(v)); });
+  g += `<path d="${ds}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3" opacity=".65"/>`;
+
+  // AvgLen path
+  const avgs = computeEwma(st2.w);
+  let da = '';
+  avgs.forEach((v, i) => { da += (i ? 'L' : 'M') + r1(x(i)) + ' ' + r1(y(v)); });
+  g += `<path d="${da}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>`;
+
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${H - mb}" y2="${H - mb}"/>`;
+  g += `<text x="${(ml + W - mr) / 2}" y="${H - 8}" text-anchor="middle">Llegada de paquetes (tiempo) →</text>`;
+  el.innerHTML = `<svg role="img" aria-label="Evolución de SampleLen frente a AvgLen suavizado por EWMA">${g}</svg>`;
+}
+
+function plotRedP(el) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 46, mr = 16, mt = 24, mb = 32;
+  const xMax = 75;
+  const x = v => ml + (v / xMax) * (W - ml - mr);
+  const y = p => mt + (1 - p) * (H - mt - mb);
+  let g = '';
+
+  const xMin = x(st2.min), xMaxT = x(st2.max);
+  g += `<rect x="${xMin}" y="${mt}" width="${Math.max(0, xMaxT - xMin)}" height="${H - mt - mb}" fill="var(--band)" opacity=".55"/>`;
+  g += `<rect x="${xMaxT}" y="${mt}" width="${Math.max(0, W - mr - xMaxT)}" height="${H - mt - mb}" fill="var(--rxSoft)"/>`;
+
+  [0, 0.25, 0.5, 0.75, 1].forEach(p => {
+    g += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(p)}" y2="${y(p)}"/>`;
+    g += `<text x="${ml - 7}" y="${y(p) + 4}" text-anchor="end">${fmt(p, 2)}</text>`;
+  });
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${y(0)}" y2="${y(0)}"/>`;
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="${mt}" y2="${H - mb}"/>`;
+
+  // Vertical markers
+  g += `<line class="thr" x1="${xMin}" x2="${xMin}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<line class="thr" x1="${xMaxT}" x2="${xMaxT}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<text class="strong" x="${xMin}" y="${H - 10}" text-anchor="middle">MinTh (${st2.min})</text>`;
+  g += `<text class="strong" x="${xMaxT}" y="${H - 10}" text-anchor="middle">MaxTh (${st2.max})</text>`;
+
+  // MaxP dashed reference
+  g += `<line stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3" x1="${ml}" x2="${xMaxT}" y1="${y(st2.maxP)}" y2="${y(st2.maxP)}"/>`;
+  g += `<text class="hot" x="${ml + 6}" y="${y(st2.maxP) - 5}">MaxP = ${fmt(st2.maxP, 2)}</text>`;
+
+  // RED piecewise curve
+  const path = `M${r1(x(0))} ${r1(y(0))} L${r1(xMin)} ${r1(y(0))} L${r1(xMaxT)} ${r1(y(st2.maxP))} L${r1(xMaxT)} ${r1(y(1))} L${r1(x(xMax))} ${r1(y(1))}`;
+  g += `<path d="${path}" fill="none" stroke="var(--rx)" stroke-width="3" stroke-linejoin="round"/>`;
+
+  // Probe point (vertical guide + clean label well above ramp/MaxP)
+  const pr = Math.min(st2.probe, xMax);
+  const pVal = redDropProb(pr);
+  g += `<line stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="3 3" x1="${x(pr)}" x2="${x(pr)}" y1="${mt + 18}" y2="${y(0)}"/>`;
+  g += `<circle cx="${x(pr)}" cy="${y(pVal)}" r="6" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>`;
+  const anchor = x(pr) > W - 150 ? 'end' : x(pr) < ml + 90 ? 'start' : 'middle';
+  const dx = anchor === 'end' ? -8 : anchor === 'start' ? 8 : 0;
+  g += `<text class="blue" x="${x(pr) + dx}" y="${mt + 14}" text-anchor="${anchor}">Avg=${pr} → P=${fmt(pVal, 3)}</text>`;
+  g += `<text x="${ml + 6}" y="${mt - 8}">Probabilidad de descarte P</text>`;
+
+  el.innerHTML = `<svg role="img" aria-label="Curva de probabilidad de descarte de RED en función de AvgLen">${g}</svg>`;
+}
+
+const LOOP_INFO = {
+  sistema: {
+    title: 'SISTEMA a controlar (Planta): los buffers / colas del router',
+    body: 'Es el sistema físico que queremos mantener en equilibrio: la cola del router (y el enlace cuello de botella). Si la tasa de llegada supera a la de salida, el buffer se llena; cuando los emisores TCP reducen su tasa, se vacía.',
+    exam: 'En el final: los buffers del router del cuello de botella (junto con el tráfico que lo atraviesa).'
+  },
+  setpoint: {
+    title: 'Set Points (Objetivo): llenado promedio deseado del buffer',
+    body: 'Es la referencia a conseguir: mantener el largo promedio de la cola dentro de la zona operativa [MinThreshold, MaxThreshold] (colas cortas para bajo delay, sin vaciar el enlace).',
+    exam: 'Regla práctica de las slides: MaxThreshold ≈ 2 · MinThreshold.'
+  },
+  error: {
+    title: 'Comparador (+ / −) y señal de error',
+    body: 'Compara el Set Point (objetivo) con las variables medidas (AvgLen) con realimentación negativa (−). La diferencia es el error: cuánto se excedió el umbral deseado de ocupación del buffer.',
+    exam: 'Realimentación negativa = si la cola crece, la acción correctiva busca bajarla (estabilidad).'
+  },
+  ctrl: {
+    title: 'Controlador y Variables de Control: algoritmo RED → probabilidad de descarte P',
+    body: 'El algoritmo controlador (RED) toma el error y manipula las variables de control: calcula la probabilidad de descarte P (0 debajo de MinTh, lineal hasta MaxP entre umbrales, 1 arriba de MaxTh).',
+    exam: 'No necesita guardar estado por conexión; actúa como controlador proporcional con saturación.'
+  },
+  act: {
+    title: 'Actuador: descarta paquetes (o marca ECN) + reacción de TCP',
+    body: 'Toma las variables de control (P) y actúa físicamente sobre el sistema descartando paquetes al azar (realimentación implícita) o marcando el bit ECN (explícita). ~1 RTT después, el emisor TCP detecta la pérdida y baja su cwnd a la mitad, reduciendo la entrada al buffer.',
+    exam: 'Clave del final: el descarte al azar de a pocos flujos evita la sincronización global; y sin TCP (ej. UDP) no cierra el lazo.'
+  },
+  reg: {
+    title: 'Variables reguladas: estado real del buffer (ocupación de la cola)',
+    body: 'Es la salida efectiva del sistema a controlar: la ocupación actual de la cola del router, cuyo estado se observa continuamente a través de los sensores.',
+    exam: 'A diferencia del objetivo (lo que quiero), las variables reguladas son lo que efectivamente ocurre en el buffer.'
+  },
+  sensor: {
+    title: 'Sensores y Variables medidas: SampleLen + filtro EWMA → AvgLen',
+    body: 'Los sensores miden la ocupación instantánea del buffer (SampleLen) al llegar cada paquete y la pasan por el promedio móvil exponencial (EWMA) para producir las variables medidas (AvgLen), que se comparan con el Set Point.',
+    exam: 'El EWMA actúa como filtro pasabajos: ignora ráfagas breves y reacciona solo a congestión sostenida.'
+  },
+  pert: {
+    title: 'Perturbación: ráfagas de tráfico, nuevos flujos o tráfico UDP',
+    body: 'Es todo evento externo que saca al sistema del equilibrio deseado. Un flujo UDP (sin control de congestión) no reduce su tasa ante descartes y puede acaparar el enlace (por eso surge FRED).',
+    exam: 'Mencionar el efecto de UDP muestra que entendés exactamente cuándo falla el lazo cerrado.'
+  }
+};
+
+function plotLoop(el) {
+  const k = st2.loopKey;
+  const hi = key => key === k;
+
+  const box = (x, y, w, h, line1, line2, key, isSystem = false) => {
+    const active = hi(key);
+    const fill = active ? 'var(--rxSoft)' : (isSystem ? 'color-mix(in srgb,var(--rxSoft) 55%,var(--bg))' : 'var(--panel)');
+    const stroke = active ? 'var(--rx)' : (isSystem ? 'var(--rx)' : 'var(--bandEdge)');
+    const sw = active ? 3 : (isSystem ? 2.4 : 1.8);
+    return `
+      <g data-k="${key}" style="cursor:pointer">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        <text class="${active || isSystem ? (active ? 'hot' : 'strong') : 'strong'}" x="${x + w/2}" y="${line2 ? y + h/2 - 4 : y + h/2 + 5}" text-anchor="middle" style="font-size:14px">${line1}</text>
+        ${line2 ? `<text x="${x + w/2}" y="${y + h/2 + 14}" text-anchor="middle" style="font-size:12.5px">${line2}</text>` : ''}
+      </g>`;
+  };
+
+  // Callout bubble matching Figura 59 (clickable pill + pointer line)
+  const callout = (cx, cy, w, h, l1, l2, px, py, key) => {
+    const active = hi(key);
+    const fill = active ? 'var(--blueSoft)' : 'var(--bg)';
+    const stroke = active ? 'var(--rx)' : 'var(--blue)';
+    const sw = active ? 2.4 : 1.5;
+    // Start pointer from closest edge of pill
+    const x0 = cx, y0 = py < cy ? cy - h / 2 : (py > cy ? cy + h / 2 : cy);
+    const pStartX = px > cx + w / 3 ? cx + w / 3 : (px < cx - w / 3 ? cx - w / 3 : x0);
+    return `
+      <g data-k="${key}" style="cursor:pointer">
+        <line x1="${pStartX}" y1="${y0}" x2="${px}" y2="${py}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${active ? 'none' : '3 2'}"/>
+        <circle cx="${px}" cy="${py}" r="3.2" fill="${stroke}"/>
+        <rect x="${cx - w/2}" y="${cy - h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        <text class="${active ? 'hot' : 'blue'}" x="${cx}" y="${l2 ? cy - 3 : cy + 4}" text-anchor="middle" style="font-size:13px">${l1}</text>
+        ${l2 ? `<text x="${cx}" y="${cy + 13}" text-anchor="middle" style="font-size:11.5px">${l2}</text>` : ''}
+      </g>`;
+  };
+
+  // Fixed 960 x 340 viewBox so Figura 59 geometry stays crisp and overlap-free at every width
+  let g = `<defs>
+    <marker id="arrL" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1L10 5L0 9z" fill="var(--bandEdge)"/>
+    </marker>
+    <marker id="arrHot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1L10 5L0 9z" fill="var(--rx)"/>
+    </marker>
+  </defs>`;
+
+  const yM = 150; // Main forward spine
+  const yB = 250; // Bottom feedback spine
+
+  // 1. Input arrow -> Summing junction (185, 150)
+  const spHot = hi('setpoint');
+  g += `<line x1="92" y1="${yM}" x2="159" y2="${yM}" stroke="${spHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${spHot ? 2.8 : 2.2}" marker-end="url(#${spHot ? 'arrHot' : 'arrL'})"/>`;
+
+  // 2. Summing junction (⊗) clickable as 'error'
+  const errHot = hi('error');
+  g += `<g data-k="error" style="cursor:pointer">
+    <circle cx="185" cy="${yM}" r="21" fill="${errHot ? 'var(--rxSoft)' : 'var(--panel)'}" stroke="${errHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${errHot ? 2.8 : 2.2}"/>
+    <line x1="171" y1="${yM - 14}" x2="199" y2="${yM + 14}" stroke="${errHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="2"/>
+    <line x1="199" y1="${yM - 14}" x2="171" y2="${yM + 14}" stroke="${errHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="2"/>
+    <text class="hot" x="155" y="${yM - 10}" text-anchor="end" style="font-size:16px">+</text>
+    <text class="hot" x="198" y="${yM + 34}" text-anchor="start" style="font-size:18px">−</text>
+    <line x1="206" y1="${yM}" x2="278" y2="${yM}" stroke="${errHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${errHot ? 2.8 : 2.2}" marker-end="url(#${errHot ? 'arrHot' : 'arrL'})"/>
+    <text class="hot" x="242" y="${yM - 10}" text-anchor="middle" style="font-size:14px">error</text>
+  </g>`;
+
+  // 3. Forward arrows between blocks
+  const vcHot = hi('ctrl');
+  g += `<line x1="416" y1="${yM}" x2="472" y2="${yM}" stroke="${vcHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${vcHot ? 2.8 : 2.2}" marker-end="url(#${vcHot ? 'arrHot' : 'arrL'})"/>`;
+  const actHot = hi('act');
+  g += `<line x1="608" y1="${yM}" x2="660" y2="${yM}" stroke="${actHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${actHot ? 2.8 : 2.2}" marker-end="url(#${actHot ? 'arrHot' : 'arrL'})"/>`;
+
+  // 4. Output arrow (Variables reguladas)
+  const regHot = hi('reg');
+  g += `<line x1="824" y1="${yM}" x2="914" y2="${yM}" stroke="${regHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${regHot ? 2.8 : 2.2}" marker-end="url(#${regHot ? 'arrHot' : 'arrL'})"/>`;
+
+  // 5. Perturbation arrow into top of SISTEMA a controlar (744, 114)
+  const pertHot = hi('pert');
+  g += `<line x1="744" y1="62" x2="744" y2="108" stroke="${pertHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${pertHot ? 2.8 : 2.2}" marker-end="url(#${pertHot ? 'arrHot' : 'arrL'})"/>`;
+
+  // 6. Feedback loop: output (868, 150) -> down -> Sensores -> left -> up into ⊗ (185, 173)
+  const sensHot = hi('sensor');
+  g += `<path d="M868 ${yM} V${yB} H770" fill="none" stroke="${sensHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${sensHot ? 2.8 : 2.2}" marker-end="url(#${sensHot ? 'arrHot' : 'arrL'})"/>`;
+  g += `<path d="M636 ${yB} H185 V${yM + 25}" fill="none" stroke="${sensHot ? 'var(--rx)' : 'var(--bandEdge)'}" stroke-width="${sensHot ? 2.8 : 2.2}" marker-end="url(#${sensHot ? 'arrHot' : 'arrL'})"/>`;
+  g += `<circle cx="868" cy="${yM}" r="4" fill="var(--bandEdge)"/>`;
+
+  // 7. Main 4 blocks (exact names from Figura 59)
+  g += box(284, yM - 28, 132, 56, 'Controlador', 'Algoritmo RED', 'ctrl');
+  g += box(478, yM - 28, 130, 56, 'Actuador', 'Descarta / ECN', 'act');
+  g += box(666, yM - 34, 158, 68, 'SISTEMA', 'a controlar (buffers)', 'sistema', true);
+  g += box(636, yB - 26, 128, 52, 'Sensores', 'SampleLen + EWMA', 'sensor');
+
+  // 8. Signal callout bubbles matching Figura 59 positions
+  g += callout(92, 286, 154, 46, 'Set Points', '(Objetivo: MinTh–MaxTh)', 122, yM + 3, 'setpoint');
+  g += callout(356, 40, 178, 44, 'Variables de Control', '(probabilidad P)', 444, yM - 3, 'ctrl');
+  g += callout(618, 40, 156, 42, 'Perturbación', '(ráfagas · UDP)', 744, 62, 'pert');
+  g += callout(864, 42, 166, 44, 'Variables reguladas', '(ocupación de cola)', 888, yM - 3, 'reg');
+  g += callout(422, 302, 180, 44, 'variables medidas', '(AvgLen · realim. TCP)', 568, yB + 3, 'sensor');
+
+  el.innerHTML = `<svg viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Esquema típico de control automático de lazo cerrado (Figura 59) aplicado a RED y TCP">${g}</svg>`;
+  el.querySelectorAll('g[data-k]').forEach(node => {
+    node.addEventListener('click', () => { st2.loopKey = node.dataset.k; renderLoop(); });
+  });
+}
+
+function renderLoop() {
+  const info = LOOP_INFO[st2.loopKey];
+  byId('loopDetail').innerHTML = `<p><strong>${info.title}</strong></p><p>${info.body}</p><p style="color:var(--rx);font-weight:600">→ ${info.exam}</p>`;
+  document.querySelectorAll('#loopChips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === st2.loopKey)));
+  plotLoop(byId('figLoop'));
+}
+
+function renderSec2() {
+  if (st2.max <= st2.min + 2) { st2.max = st2.min + 2; byId('redMax').value = st2.max; }
+  byId('redMinV').textContent = st2.min + ' paq';
+  byId('redMaxV').textContent = st2.max + ' paq';
+  byId('redMaxPV').textContent = fmt(st2.maxP, 2);
+  byId('redWV').textContent = fmt(st2.w, 2);
+  byId('redProbeV').textContent = st2.probe + ' paq';
+
+  const p = redDropProb(st2.probe);
+  let zone = '';
+  if (st2.probe <= st2.min) zone = `Con AvgLen = ${st2.probe} ≤ MinTh (${st2.min}), el router ENCOLA siempre (P = 0).`;
+  else if (st2.probe < st2.max) zone = `Con AvgLen = ${st2.probe} entre umbrales, RED descarta al azar con P = ${fmt(p * 100, 1)}% (y la ajusta con count para espaciar los descartes).`;
+  else zone = `Con AvgLen = ${st2.probe} ≥ MaxTh (${st2.max}), el router DESCARTA siempre (P = 1) porque la congestión es sostenida.`;
+
+  const avgs = computeEwma(st2.w);
+  const burstPeak = Math.max(...avgs.slice(4, 11));
+  const filtNote = burstPeak <= st2.min
+    ? ` Con w = ${fmt(st2.w, 2)}, el pico de la ráfaga corta solo llega a AvgLen ≈ ${fmt(burstPeak, 1)} (no dispara descartes falsos).`
+    : ` Con w = ${fmt(st2.w, 2)}, la ráfaga corta alcanza AvgLen ≈ ${fmt(burstPeak, 1)} > MinTh (filtro poco suave: reacciona al pico).`;
+
+  byId('redMsg').textContent = zone + filtNote;
+  plotEwma(byId('figEwma'));
+  plotRedP(byId('figRedP'));
+}
+
+['redMin', 'redMax', 'redMaxP', 'redW', 'redProbe'].forEach(id => {
+  byId(id).addEventListener('input', e => {
+    const map = { redMin: 'min', redMax: 'max', redMaxP: 'maxP', redW: 'w', redProbe: 'probe' };
+    st2[map[id]] = +e.target.value;
+    renderSec2();
+  });
+});
+document.querySelectorAll('#redPresets button').forEach(b => b.addEventListener('click', () => {
+  const presets = {
+    std: { min: 20, max: 40, maxP: 0.10, w: 0.08, probe: 30 },
+    burst: { min: 20, max: 40, maxP: 0.10, w: 0.03, probe: 14 },
+    nervous: { min: 20, max: 40, maxP: 0.10, w: 0.40, probe: 32 },
+    strict: { min: 10, max: 25, maxP: 0.20, w: 0.08, probe: 20 }
+  };
+  Object.assign(st2, presets[b.dataset.p]);
+  byId('redMin').value = st2.min; byId('redMax').value = st2.max;
+  byId('redMaxP').value = st2.maxP; byId('redW').value = st2.w; byId('redProbe').value = st2.probe;
+  renderSec2();
+}));
+document.querySelectorAll('#loopChips button').forEach(b => b.addEventListener('click', () => {
+  st2.loopKey = b.dataset.k; renderLoop();
+}));
+
+/* ==================== SECTION 3A: HOST <-> ROUTER (RED) WALKTHROUGH & SLIDING WINDOW ==================== */
+const st3Intro = { step: 1, rwnd: 16, cwnd: 10, flight: 6 };
+
+const HOST_STEPS = {
+  1: {
+    title: 'Paso 1 — Emisión regulada por ACK Clock y min(CWND, RWND)',
+    body: 'El emisor TCP despacha segmentos (ej. #1, #2, #3, #4, #5) sin superar MaxWindow = mín(RWND, CWND). Cada ACK que vuelve del receptor habilita enviar un segmento nuevo (ACK Clock / self-clocking) e incrementa CWND porque indica que la red tiene capacidad.',
+    exam: 'Todos los hosts de la red operan así de forma independiente y distribuida, sin coordinarse entre sí.'
+  },
+  2: {
+    title: 'Paso 2 — El router RED descarta 1 segmento al azar (señal indirecta)',
+    body: 'En el cuello de botella, el largo promedio de la cola (AvgLen) supera MinThreshold. RED descarta por ejemplo el segmento #2 con probabilidad P — incluso aunque todavía haya espacio físico en el buffer — y deja pasar #3, #4 y #5. No envía ningún aviso explícito al emisor.',
+    exam: 'RED corre en capa 3 (router) sin estado por conexión; el descarte temprano es su única "comunicación" con TCP.'
+  },
+  3: {
+    title: 'Paso 3 — Los segmentos posteriores generan 3 ACKs duplicados en el receptor',
+    body: 'El receptor TCP recibe #1 (responde ACK 2). Luego llegan #3, #4 y #5 fuera de orden: como falta el #2, por cada uno el receptor guarda el dato en su buffer y vuelve a responder ACK 2 (sin datos, sin SYN/FIN, misma ventana) → son 3 ACKs duplicados.',
+    exam: 'Fijate cómo la pérdida en el router se traduce automáticamente en ACKs duplicados en el receptor.'
+  },
+  4: {
+    title: 'Paso 4 — El emisor TCP infiere congestión y recorta CWND (cierra el lazo)',
+    body: 'Al recibir 3 ACKs duplicados, el emisor se entera de forma implícita de que el segmento #2 se perdió en la red: lo retransmite y reduce su ventana CWND a la mitad. Así baja su ritmo de envío y el buffer del router se desagota. (En el punto 3 de abajo vemos las reglas exactas de cómo sube y baja CWND.)',
+    exam: 'Solo frena el flujo al que le tocó el descarte; los demás siguen andando (evita sincronización global).'
+  }
+};
+
+function plotHostFlow(el) {
+  const s = st3Intro.step;
+  const hi = n => s === n;
+  const col = (active, def = 'var(--rule)') => active ? 'var(--rx)' : def;
+
+  let g = `<defs>
+    <marker id="hArrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--blue)"/></marker>
+    <marker id="hArrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--rx)"/></marker>
+    <marker id="hArrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--green)"/></marker>
+  </defs>`;
+
+  // 3 main nodes
+  const node = (x, y, w, h, title, sub1, sub2, active, accent) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${active ? (accent === 'rx' ? 'var(--rxSoft)' : accent === 'green' ? 'var(--greenSoft)' : 'var(--blueSoft)') : 'var(--panel)'}" stroke="${active ? (accent === 'rx' ? 'var(--rx)' : accent === 'green' ? 'var(--green)' : 'var(--blue)') : 'var(--rule)'}" stroke-width="${active ? 2.6 : 1.5}"/>
+    <text class="${active ? (accent === 'rx' ? 'hot' : accent === 'green' ? 'green' : 'blue') : 'strong'}" x="${x + w/2}" y="${y + 24}" text-anchor="middle" style="font-size:14px">${title}</text>
+    <text x="${x + w/2}" y="${y + 44}" text-anchor="middle" style="font-size:12.5px">${sub1}</text>
+    <text x="${x + w/2}" y="${y + 62}" text-anchor="middle" style="font-size:12px">${sub2}</text>`;
+
+  g += node(24, 52, 224, 80, 'Host Emisor (TCP · N4)', 'Controla CWND (ventana red)', s === 4 ? '→ Baja CWND a la mitad!' : 'Envía ≤ mín(CWND, RWND)', hi(1) || hi(4), hi(4) ? 'rx' : 'blue');
+  g += node(368, 52, 224, 80, 'Router cuello de botella (N3)', 'Corre RED (sin estado por flujo)', s === 2 ? '→ AvgLen > MinTh: tira #2' : 'Cola compartida (AvgLen)', hi(2), 'rx');
+  g += node(712, 52, 224, 80, 'Host Receptor (TCP · N4)', 'Anuncia RWND (control de flujo)', s === 3 ? '→ #3,#4,#5 → 3× ACK 2 dup!' : 'Confirma en orden con ACKs', hi(3), 'green');
+
+  // Top forward arrows (segments)
+  g += `<line x1="248" y1="80" x2="362" y2="80" stroke="${hi(1) ? 'var(--blue)' : 'var(--muted)'}" stroke-width="${hi(1) ? 2.8 : 1.8}" marker-end="url(#hArrB)"/>`;
+  g += `<text class="${hi(1) ? 'blue' : ''}" x="305" y="68" text-anchor="middle" style="font-size:12.5px">#1 #2 #3 #4 #5</text>`;
+
+  g += `<line x1="592" y1="80" x2="706" y2="80" stroke="${hi(2) || hi(3) ? 'var(--blue)' : 'var(--muted)'}" stroke-width="${hi(2) || hi(3) ? 2.8 : 1.8}" marker-end="url(#hArrB)"/>`;
+  g += `<text class="${hi(2) ? 'hot' : ''}" x="649" y="68" text-anchor="middle" style="font-size:12.5px">${s >= 2 ? '#1  ✗  #3 #4 #5' : '#1 #2 #3 #4 #5'}</text>`;
+
+  // RED drop visual under router
+  if (s >= 2) {
+    g += `<line x1="480" y1="132" x2="480" y2="164" stroke="var(--rx)" stroke-width="${hi(2) ? 2.8 : 1.8}" stroke-dasharray="3 2" marker-end="url(#hArrR)"/>`;
+    g += `<text class="hot" x="480" y="182" text-anchor="middle" style="font-size:12.5px">✗ #2 descartado por RED</text>`;
+  }
+
+  // Bottom return arrow (ACKs -> 3 dup ACKs)
+  const ackActive = hi(3) || hi(4);
+  g += `<path d="M824 132 V204 H136 V138" fill="none" stroke="${ackActive ? 'var(--green)' : 'var(--muted)'}" stroke-width="${ackActive ? 2.8 : 1.8}" stroke-dasharray="${s >= 3 ? 'none' : '5 4'}" marker-end="url(#hArrG)"/>`;
+  g += `<text class="${ackActive ? 'green' : ''}" x="480" y="220" text-anchor="middle" style="font-size:13px">${s >= 3 ? '◀── ACK 2, ACK 2, ACK 2 (3 ACKs duplicados → señal implícita al emisor en ~1 RTT)' : '◀── ACKs vuelven al ritmo del cuello de botella (ACK Clock / self-clocking)'}</text>`;
+
+  el.innerHTML = `<svg viewBox="0 0 960 232" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interacción entre emisor TCP, router RED y receptor TCP">${g}</svg>`;
+}
+
+function renderHostFlow() {
+  const info = HOST_STEPS[st3Intro.step];
+  byId('hostFlowDetail').innerHTML = `<p><strong>${info.title}</strong></p><p>${info.body}</p><p style="color:var(--rx);font-weight:600">→ ${info.exam}</p>`;
+  document.querySelectorAll('#hostSteps button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === st3Intro.step)));
+  plotHostFlow(byId('figHostFlow'));
+}
+
+document.querySelectorAll('#hostSteps button').forEach(b => b.addEventListener('click', () => {
+  st3Intro.step = +b.dataset.s; renderHostFlow();
+}));
+
+function renderWinBar() {
+  const rwnd = st3Intro.rwnd, cwnd = st3Intro.cwnd;
+  const maxW = Math.min(rwnd, cwnd);
+  const flight = Math.min(st3Intro.flight, maxW);
+  if (st3Intro.flight > maxW) { st3Intro.flight = maxW; byId('slFlight').value = maxW; }
+  const eff = Math.max(0, maxW - flight);
+
+  byId('slRwndV').textContent = rwnd + ' MSS';
+  byId('slCwndV').textContent = cwnd + ' MSS';
+  byId('slFlightV').textContent = flight + ' MSS';
+
+  const limiter = cwnd < rwnd ? 'la RED (CWND)' : cwnd > rwnd ? 'el RECEPTOR (RWND)' : 'ambos por igual (CWND = RWND)';
+  byId('winBarMsg').innerHTML = `<strong>MaxWindow = mín(${rwnd}, ${cwnd}) = ${maxW} MSS</strong> (acá limita <strong>${limiter}</strong>). Como ya hay <strong>${flight} MSS</strong> en vuelo (<em>FlightSize</em>), la <strong>EffectiveWindow</strong> te deja mandar <strong>${eff} MSS</strong> nuevos ahora mismo${eff === 0 ? ' (tenés que esperar el próximo ACK — ACK Clock)' : ''}.`;
+
+  // Render crisp byte-stream bar in fixed 960 x 154 viewBox (two clear top tiers so labels never collide)
+  const el = byId('figWinBar');
+  const totalSlots = 30; // 4 ACKed + 26 remaining
+  const acked = 4;
+  const x0 = 24, x1 = 936, bw = (x1 - x0) / totalSlots;
+  const yBar = 64, hBar = 38;
+  const sx = i => x0 + i * bw;
+
+  let g = '';
+  // Background segments
+  for (let i = 0; i < totalSlots; i++) {
+    let fill = 'var(--bg)', stroke = 'var(--rule)';
+    if (i < acked) { fill = 'var(--greenSoft)'; stroke = 'var(--green)'; }
+    else if (i < acked + flight) { fill = 'var(--blueSoft)'; stroke = 'var(--blue)'; }
+    else if (i < acked + maxW) { fill = 'var(--band)'; stroke = 'var(--bandEdge)'; }
+    g += `<rect x="${r1(sx(i) + 1)}" y="${yBar}" width="${r1(bw - 2)}" height="${hBar}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
+  }
+
+  // MaxWindow bracket (lower top tier: yBar - 14)
+  const wx1 = sx(acked), wx2 = sx(acked + maxW);
+  const wMid = Math.max(115, Math.min(845, (wx1 + wx2) / 2));
+  g += `<path d="M${r1(wx1)} ${yBar - 5} V${yBar - 14} H${r1(wx2)} V${yBar - 5}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  g += `<text class="strong" x="${r1(wMid)}" y="${yBar - 20}" text-anchor="middle" style="font-size:13px">MaxWindow = ${maxW} MSS (${cwnd <= rwnd ? 'limita CWND' : 'limita RWND'})</text>`;
+
+  // Secondary non-limiting window marker (upper top tier: y = 16, never collides with MaxWindow)
+  const otherW = Math.max(rwnd, cwnd);
+  if (otherW !== maxW && acked + otherW <= totalSlots) {
+    const ox = sx(acked + otherW);
+    g += `<line x1="${r1(ox)}" x2="${r1(ox)}" y1="22" y2="${yBar + hBar + 6}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    g += `<text x="${r1(ox)}" y="16" text-anchor="${acked + otherW > 26 ? 'end' : 'middle'}" style="font-size:12px">${cwnd < rwnd ? 'RWND = ' + rwnd + ' MSS (no limita)' : 'CWND = ' + cwnd + ' MSS (no limita)'}</text>`;
+  }
+
+  // Labels under each zone
+  const yLbl = yBar + hBar + 20;
+  g += `<text class="green" x="${r1((sx(0) + sx(acked))/2)}" y="${yLbl}" text-anchor="middle" style="font-size:12px">ACKed</text>`;
+  if (flight > 0) g += `<text class="blue" x="${r1((sx(acked) + sx(acked + flight))/2)}" y="${yLbl}" text-anchor="middle" style="font-size:12px">FlightSize (${flight})</text>`;
+  if (eff > 0) g += `<text class="strong" x="${r1((sx(acked + flight) + sx(acked + maxW))/2)}" y="${yLbl}" text-anchor="middle" style="font-size:12px">Effective (${eff})</text>`;
+  if (acked + maxW < totalSlots - 1) g += `<text x="${r1((sx(acked + maxW) + sx(totalSlots))/2)}" y="${yLbl}" text-anchor="middle" style="font-size:12px">Bloqueados</text>`;
+
+  // Pointer markers at bottom
+  g += `<text class="mono" x="${r1(sx(acked))}" y="${yLbl + 19}" text-anchor="middle" style="font-size:11px">LastByteAcked</text>`;
+  if (flight >= 3) g += `<text class="mono" x="${r1(sx(acked + flight))}" y="${yLbl + 19}" text-anchor="middle" style="font-size:11px">LastByteSent</text>`;
+
+  el.innerHTML = `<svg viewBox="0 0 960 152" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ventana deslizante con RWND, CWND, FlightSize y EffectiveWindow">${g}</svg>`;
+}
+
+['slRwnd', 'slCwnd', 'slFlight'].forEach(id => {
+  byId(id).addEventListener('input', e => {
+    const map = { slRwnd: 'rwnd', slCwnd: 'cwnd', slFlight: 'flight' };
+    st3Intro[map[id]] = +e.target.value;
+    renderWinBar();
+  });
+});
+
+/* ==================== SECTION 3: TCP SLOW START / SSTHRESH / AIMD ==================== */
+const st3 = { variant: 'reno', initSs: 16, hist: [] };
+
+function resetTcp() {
+  st3.hist = [{ rtt: 0, cwnd: 1, sst: st3.initSs, phase: 'Slow Start', ev: 'Inicio (IW = 1 MSS)' }];
+  renderTcp();
+}
+
+function stepTcp(type) {
+  const last = st3.hist[st3.hist.length - 1];
+  if (st3.hist.length > 26) return;
+  const rtt = last.rtt + 1;
+  let cwnd = last.cwnd, sst = last.sst, phase = '', ev = '';
+
+  if (type === 'ok') {
+    if (cwnd < sst) {
+      cwnd = Math.min(cwnd * 2, sst);
+      phase = cwnd < sst ? 'Slow Start' : 'Congestion Avoidance';
+      ev = cwnd === sst
+        ? `Slow Start llega a ssthresh (${sst} MSS) → pasa a crecimiento lineal (AIMD).`
+        : `Slow Start: cwnd se duplica (+1 MSS por cada ACK) → ${cwnd} MSS.`;
+    } else {
+      cwnd = cwnd + 1;
+      phase = 'Congestion Avoidance';
+      ev = `Congestion Avoidance (AI): +1 MSS en el RTT (+1/W por ACK) → ${cwnd} MSS.`;
+    }
+  } else if (type === 'dup') {
+    sst = Math.max(2, Math.floor(cwnd / 2));
+    if (st3.variant === 'reno') {
+      cwnd = sst;
+      phase = 'Fast Recovery → CA';
+      ev = `3 ACKs duplicados (Reno): pérdida leve. ssthresh = ${sst}, cwnd baja a la mitad (${cwnd} MSS) y sigue en Congestion Avoidance (diente de sierra).`;
+    } else {
+      cwnd = 1;
+      phase = 'Slow Start';
+      ev = `3 ACKs duplicados (Tahoe): sin Fast Recovery! ssthresh = ${sst}, pero cwnd cae a 1 MSS y reinicia Slow Start.`;
+    }
+  } else if (type === 'to') {
+    sst = Math.max(2, Math.floor(cwnd / 2));
+    cwnd = 1;
+    phase = 'Slow Start';
+    ev = `Timeout (RTO): señal grave de congestión. ssthresh = ${sst} MSS, cwnd = 1 MSS y vuelve a Slow Start.`;
+  }
+
+  st3.hist.push({ rtt, cwnd, sst, phase, ev, type });
+  renderTcp();
+}
+
+function loadDemoTcp() {
+  st3.hist = [{ rtt: 0, cwnd: 1, sst: st3.initSs, phase: 'Slow Start', ev: 'Inicio' }];
+  // Matches the exact textbook example in resumen.md!
+  const seq = ['ok','ok','ok','ok','ok','ok','ok','ok','dup','ok','ok','ok','to','ok','ok','ok','ok','ok'];
+  seq.forEach(t => {
+    const last = st3.hist[st3.hist.length - 1];
+    const rtt = last.rtt + 1;
+    let cwnd = last.cwnd, sst = last.sst, phase = '', ev = '';
+    if (t === 'ok') {
+      if (cwnd < sst) { cwnd = Math.min(cwnd * 2, sst); phase = cwnd < sst ? 'Slow Start' : 'Congestion Avoidance'; ev = 'ACKs OK'; }
+      else { cwnd = cwnd + 1; phase = 'Congestion Avoidance'; ev = 'ACKs OK (lineal)'; }
+    } else if (t === 'dup') {
+      sst = Math.max(2, Math.floor(cwnd / 2));
+      cwnd = st3.variant === 'reno' ? sst : 1;
+      phase = st3.variant === 'reno' ? 'Fast Recovery → CA' : 'Slow Start';
+      ev = '3 ACKs dup';
+    } else {
+      sst = Math.max(2, Math.floor(cwnd / 2));
+      cwnd = 1; phase = 'Slow Start'; ev = 'Timeout (RTO)';
+    }
+    st3.hist.push({ rtt, cwnd, sst, phase, ev, type: t });
+  });
+  st3.hist[st3.hist.length - 1].ev = `Escenario completo (${st3.variant === 'reno' ? 'TCP Reno' : 'TCP Tahoe'}): Slow Start → topea en ssthresh → sube lineal → 3 ACKs dup (RTT 9) → sigue lineal → Timeout (RTT 13) → vuelve a 1 MSS y Slow Start hasta el nuevo ssthresh.`;
+  renderTcp();
+}
+
+function plotCwnd(el) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 42, mr = 42, mt = 24, mb = 32;
+  const maxRtt = Math.max(18, st3.hist.length - 1);
+  const maxY = Math.max(24, st3.initSs + 8, ...st3.hist.map(h => h.cwnd + 3));
+  const x = r => ml + (r / maxRtt) * (W - ml - mr);
+  const y = c => mt + (1 - c / maxY) * (H - mt - mb);
+  let g = '';
+
+  const yStep = maxY > 30 ? 8 : 4;
+  for (let v = 0; v <= maxY; v += yStep) {
+    g += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text x="${ml - 7}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  const rStep = maxRtt > 22 ? 4 : 2;
+  for (let r = 0; r <= maxRtt; r += rStep) {
+    g += `<line class="grid" x1="${x(r)}" x2="${x(r)}" y1="${mt}" y2="${H - mb}"/>`;
+    g += `<text x="${x(r)}" y="${H - 10}" text-anchor="middle">${r}</text>`;
+  }
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${H - mb}" y2="${H - mb}"/>`;
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<text x="${ml + 6}" y="${mt - 8}">cwnd (MSS)</text>`;
+  g += `<text x="${W - mr + 8}" y="${H - mb + 4}" text-anchor="start">RTT</text>`;
+
+  // ssthresh stepped dashed line
+  let dS = '';
+  st3.hist.forEach((h, i) => {
+    if (i === 0) dS += `M${r1(x(h.rtt))} ${r1(y(h.sst))}`;
+    else dS += ` H${r1(x(h.rtt))} V${r1(y(h.sst))}`;
+  });
+  dS += ` H${r1(x(Math.min(maxRtt, st3.hist.length - 1)))}`;
+  g += `<path d="${dS}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".65"/>`;
+
+  // cwnd polyline
+  let dC = '';
+  st3.hist.forEach((h, i) => { dC += (i ? 'L' : 'M') + r1(x(h.rtt)) + ' ' + r1(y(h.cwnd)); });
+  g += `<path d="${dC}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>`;
+
+  // Points and event badges (offset cleanly from vertical drop strokes)
+  st3.hist.forEach(h => {
+    const isLoss = h.type === 'dup' || h.type === 'to';
+    const col = h.type === 'to' ? 'var(--rx)' : h.type === 'dup' ? 'var(--bandEdge)' : 'var(--blue)';
+    g += `<circle cx="${x(h.rtt)}" cy="${y(h.cwnd)}" r="${isLoss ? 5.5 : 3.8}" fill="${col}" stroke="var(--bg)" stroke-width="1.6"/>`;
+    if (h.type === 'dup') {
+      const rightEdge = x(h.rtt) > W - mr - 48;
+      g += `<text class="strong" x="${rightEdge ? x(h.rtt) - 8 : x(h.rtt) + 8}" y="${y(h.cwnd) + 16}" text-anchor="${rightEdge ? 'end' : 'start'}">3 dup</text>`;
+    } else if (h.type === 'to') {
+      const rightEdge = x(h.rtt) > W - mr - 36;
+      g += `<text class="hot" x="${rightEdge ? x(h.rtt) - 8 : x(h.rtt) + 8}" y="${y(h.cwnd) - 6}" text-anchor="${rightEdge ? 'end' : 'start'}">TO</text>`;
+    }
+  });
+
+  el.innerHTML = `<svg role="img" aria-label="Evolución de cwnd y ssthresh por RTT">${g}</svg>`;
+}
+
+function renderTcp() {
+  const last = st3.hist[st3.hist.length - 1];
+  byId('initSsV').textContent = st3.initSs + ' MSS';
+  byId('mRtt').textContent = last.rtt;
+  byId('mCwnd').textContent = last.cwnd + ' MSS';
+  byId('mSst').textContent = last.sst + ' MSS';
+  byId('mPhase').textContent = last.phase;
+  byId('tcpMsg').textContent = last.ev;
+  document.querySelectorAll('#tcpVar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st3.variant)));
+  plotCwnd(byId('figCwnd'));
+}
+
+byId('btnStep').addEventListener('click', () => stepTcp('ok'));
+byId('btnDup').addEventListener('click', () => stepTcp('dup'));
+byId('btnTo').addEventListener('click', () => stepTcp('to'));
+byId('btnDemo').addEventListener('click', loadDemoTcp);
+byId('btnReset').addEventListener('click', resetTcp);
+document.querySelectorAll('#tcpVar button').forEach(b => b.addEventListener('click', () => {
+  st3.variant = b.dataset.v; loadDemoTcp();
+}));
+byId('initSs').addEventListener('input', e => { st3.initSs = +e.target.value; loadDemoTcp(); });
+
+/* Chiu-Jain 2-flow AIMD fairness plot */
+const aimd = { pts: [{ x: 10, y: 78 }] };
+function resetAimd() { aimd.pts = [{ x: 10, y: 78 }]; renderAimd(); }
+function stepAimd() {
+  if (aimd.pts.length > 16) return;
+  const p = aimd.pts[aimd.pts.length - 1];
+  // Additive increase until x + y = 100
+  const d = Math.max(0, (100 - (p.x + p.y)) / 2);
+  const peak = { x: p.x + d, y: p.y + d };
+  const drop = { x: peak.x / 2, y: peak.y / 2 };
+  aimd.pts.push(peak, drop);
+  renderAimd();
+}
+function jain(a, b) { return ((a + b) ** 2) / (2 * (a * a + b * b)); }
+
+function plotAimd(el) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const padL = 40, padR = 18, padT = 22, padB = 32;
+  const sz = Math.min(W - padL - padR, H - padT - padB);
+  const ox = padL + (W - padL - padR - sz) / 2;
+  const oy = padT + (H - padT - padB - sz) / 2;
+  const x = v => ox + (v / 105) * sz;
+  const y = v => oy + (1 - v / 105) * sz;
+  let g = '';
+
+  [0, 25, 50, 75, 100].forEach(v => {
+    g += `<line class="grid" x1="${x(v)}" x2="${x(v)}" y1="${y(0)}" y2="${y(100)}"/>`;
+    g += `<line class="grid" x1="${x(0)}" x2="${x(100)}" y1="${y(v)}" y2="${y(v)}"/>`;
+  });
+  g += `<line class="axis" x1="${x(0)}" x2="${x(102)}" y1="${y(0)}" y2="${y(0)}"/>`;
+  g += `<line class="axis" x1="${x(0)}" x2="${x(0)}" y1="${y(0)}" y2="${y(102)}"/>`;
+
+  // Efficiency line x + y = 100
+  g += `<line stroke="var(--rx)" stroke-width="1.8" stroke-dasharray="5 4" x1="${x(0)}" y1="${y(100)}" x2="${x(100)}" y2="${y(0)}"/>`;
+  g += `<text class="hot" x="${x(98)}" y="${y(30)}" text-anchor="end">x₁+x₂ = C (eficiencia)</text>`;
+  // Fairness diagonal x = y
+  g += `<line stroke="var(--green)" stroke-width="1.8" stroke-dasharray="5 4" x1="${x(0)}" y1="${y(0)}" x2="${x(95)}" y2="${y(95)}"/>`;
+  g += `<text class="green" x="${x(96)}" y="${y(99)}" text-anchor="end">x₁ = x₂ (equidad)</text>`;
+  // Optimal point (50, 50)
+  g += `<circle cx="${x(50)}" cy="${y(50)}" r="5" fill="var(--green)" opacity=".35"/>`;
+
+  // Trajectory
+  let dp = '';
+  aimd.pts.forEach((p, i) => { dp += (i ? 'L' : 'M') + r1(x(p.x)) + ' ' + r1(y(p.y)); });
+  g += `<path d="${dp}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+  aimd.pts.forEach((p, i) => {
+    const isLast = i === aimd.pts.length - 1;
+    g += `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="${isLast ? 5.5 : 3}" fill="${isLast ? 'var(--blue)' : 'var(--muted)'}" stroke="var(--bg)" stroke-width="1.5"/>`;
+  });
+
+  g += `<text x="${x(50)}" y="${H - 8}" text-anchor="middle">Tasa Flujo 1 (x₁)</text>`;
+  g += `<text x="${ox - 8}" y="${y(96)}" text-anchor="end">x₂</text>`;
+  el.innerHTML = `<svg role="img" aria-label="Convergencia de dos flujos TCP con AIMD hacia la equidad">${g}</svg>`;
+}
+
+function renderAimd() {
+  const last = aimd.pts[aimd.pts.length - 1];
+  const j = jain(last.x, last.y);
+  byId('aimdJain').textContent = `J = ${fmt(j, 3)} (${Math.round(last.x)}% vs ${Math.round(last.y)}%)`;
+  plotAimd(byId('figAimd'));
+}
+byId('btnAimdStep').addEventListener('click', stepAimd);
+byId('btnAimdReset').addEventListener('click', resetAimd);
+
+/* ==================== SECTION 4: PERFORMANCE & MATHIS ==================== */
+const st4 = { mss: 1460, rtt: 100, lossSlider: 50 };
+const C_MATHIS = Math.sqrt(1.5); // ~1.2247
+
+function sliderToP(v) {
+  if (v <= 0) return 0;
+  // log scale from 1e-6 (v=1) to 0.05 (v=100)
+  const exp = -6 + ((v - 1) / 99) * (Math.log10(0.05) - (-6));
+  return Math.pow(10, exp);
+}
+function pToSlider(p) {
+  if (p <= 0) return 0;
+  const exp = Math.log10(p);
+  return Math.round(1 + ((exp - (-6)) / (Math.log10(0.05) - (-6))) * 99);
+}
+function formatMbps(mbps) {
+  if (!Number.isFinite(mbps)) return '∞ (no aplica)';
+  if (mbps >= 100) return fmt(mbps, 0) + ' Mbps';
+  if (mbps >= 10) return fmt(mbps, 1) + ' Mbps';
+  if (mbps >= 1) return fmt(mbps, 2) + ' Mbps';
+  return fmt(mbps * 1000, 0) + ' kbps';
+}
+
+function plotSaw(el, p) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 48, mr = 16, mt = 32, mb = 32;
+  const x = t => ml + t * (W - ml - mr);
+  const y = v => mt + (1 - v) * (H - mt - mb);
+  const yZero = y(0);
+  let g = '';
+
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${yZero}" y2="${yZero}"/>`;
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="${mt}" y2="${yZero}"/>`;
+  g += `<text x="${(ml + W - mr)/2}" y="${H - 8}" text-anchor="middle">Tiempo (en unidades de RTT) →</text>`;
+
+  if (p <= 0) {
+    // No losses: cwnd climbs and flattens at rwnd (64 KB) — no sawtooth!
+    const yCap = y(0.76);
+    g += `<rect x="${ml}" y="${yCap}" width="${W - ml - mr}" height="${yZero - yCap}" fill="var(--greenSoft)" opacity=".5"/>`;
+    g += `<line stroke="var(--rx)" stroke-width="1.8" stroke-dasharray="5 4" x1="${ml}" x2="${W - mr}" y1="${yCap}" y2="${yCap}"/>`;
+    g += `<path d="M${x(0)} ${y(0.08)} Q${x(0.14)} ${y(0.16)} ${x(0.24)} ${yCap} H${x(1)}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>`;
+    g += `<text class="hot" x="${ml - 7}" y="${yCap + 4}" text-anchor="end">rwnd</text>`;
+    g += `<text class="strong" x="${W - mr - 4}" y="${mt - 10}" text-anchor="end">Sin pérdidas (p = 0): no hay diente de sierra</text>`;
+    g += `<text class="blue" x="${x(0.62)}" y="${y(0.42)}" text-anchor="middle">cwnd topea en rwnd (64 KB sin Window Scale)</text>`;
+    g += `<text x="${x(0.62)}" y="${y(0.28)}" text-anchor="middle">BW ≤ W / RTT (Mathis daría ∞ y no aplica)</text>`;
+    el.innerHTML = `<svg role="img" aria-label="Sin pérdidas, cwnd se aplana en rwnd y no hay diente de sierra">${g}</svg>`;
+    return;
+  }
+
+  // 3 sawtooth cycles from W/2 (0.42) to W (0.84), leaving crisp headroom at top
+  const yLow = y(0.42), yHigh = y(0.84), yAvg = y(0.63);
+  const c1 = 1 / 3, c2 = 2 / 3;
+
+  // Shaded area of first cycle = 3/8 W^2 = 1/p
+  g += `<polygon points="${x(0)},${yZero} ${x(0)},${yLow} ${x(c1)},${yHigh} ${x(c1)},${yZero}" fill="var(--blueSoft)"/>`;
+  g += `<text class="blue" x="${x(c1 / 2)}" y="${y(0.18)}" text-anchor="middle">Área = 3/8 W² = 1/p</text>`;
+
+  // Average window dashed line
+  g += `<line stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4" x1="${ml}" x2="${W - mr}" y1="${yAvg}" y2="${yAvg}"/>`;
+  const wMax = Math.sqrt(8 / (3 * p));
+  const wAvg = C_MATHIS / Math.sqrt(p);
+
+  g += `<text x="${ml - 7}" y="${yHigh + 4}" text-anchor="end">W</text>`;
+  g += `<text class="strong" x="${ml - 7}" y="${yAvg + 4}" text-anchor="end">3W/4</text>`;
+  g += `<text x="${ml - 7}" y="${yLow + 4}" text-anchor="end">W/2</text>`;
+
+  // Sawtooth line
+  const d = `M${x(0)} ${yLow} L${x(c1)} ${yHigh} L${x(c1)} ${yLow} L${x(c2)} ${yHigh} L${x(c2)} ${yLow} L${x(1)} ${yHigh}`;
+  g += `<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>`;
+  [c1, c2, 1].forEach(t => {
+    g += `<circle cx="${x(t)}" cy="${yHigh}" r="4.5" fill="var(--rx)" stroke="var(--bg)" stroke-width="1.5"/>`;
+  });
+
+  // Top header annotations (cleanly above yHigh = 0.84, zero overlap!)
+  g += `<line stroke="var(--muted)" stroke-width="1.2" x1="${x(0)}" x2="${x(c1)}" y1="${y(0.92)}" y2="${y(0.92)}"/>`;
+  g += `<text x="${x(c1/2)}" y="${mt - 10}" text-anchor="middle">W/2 RTTs</text>`;
+  g += `<text class="strong" x="${W - mr - 4}" y="${mt - 10}" text-anchor="end">vent. prom ≈ ${fmt(wAvg, 1)} seg. (W ≈ ${fmt(wMax, 1)})</text>`;
+
+  el.innerHTML = `<svg role="img" aria-label="Diente de sierra de Mathis en estado estacionario">${g}</svg>`;
+}
+
+function plotMathisCurve(el, p) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const ml = 50, mr = 18, mt = 24, mb = 32;
+  const rttMax = 300;
+  const x = r => ml + (r / rttMax) * (W - ml - mr);
+  // Choose nice Y ceiling based on current curves at RTT = 25ms
+  const cap64At = r => (65535 * 8) / (r / 1000) / 1e6;
+  const mathisAt = r => p > 0 ? (st4.mss * 8 * C_MATHIS) / ((r / 1000) * Math.sqrt(p)) / 1e6 : Infinity;
+  const yRef = Math.min(120, Math.max(20, Math.ceil(Math.min(100, Math.max(cap64At(30), p > 0 ? mathisAt(30) : 30)) / 10) * 10));
+  const y = m => mt + (1 - Math.min(m, yRef) / yRef) * (H - mt - mb);
+  let g = '';
+
+  [0, 60, 120, 180, 240, 300].forEach(r => {
+    g += `<line class="grid" x1="${x(r)}" x2="${x(r)}" y1="${mt}" y2="${H - mb}"/>`;
+    g += `<text x="${x(r)}" y="${H - 10}" text-anchor="middle">${r}${r === 300 ? ' ms' : ''}</text>`;
+  });
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round(yRef * i / 4);
+    g += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text x="${ml - 7}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  g += `<line class="axis" x1="${ml}" x2="${W - mr}" y1="${H - mb}" y2="${H - mb}"/>`;
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="${mt}" y2="${H - mb}"/>`;
+  g += `<text x="${ml + 6}" y="${mt - 8}">Throughput (Mbps)</text>`;
+
+  // 64KB / RTT curve
+  let d64 = '';
+  for (let i = 0; i <= 120; i++) {
+    const r = 6 + (rttMax - 6) * i / 120;
+    const m = cap64At(r);
+    d64 += (i ? 'L' : 'M') + r1(x(r)) + ' ' + r1(y(m));
+  }
+  g += `<path d="${d64}" fill="none" stroke="var(--rx)" stroke-width="2.2" stroke-dasharray="5 4"/>`;
+
+  // Mathis curve if p > 0
+  if (p > 0) {
+    let dM = '';
+    for (let i = 0; i <= 120; i++) {
+      const r = 6 + (rttMax - 6) * i / 120;
+      const m = mathisAt(r);
+      dM += (i ? 'L' : 'M') + r1(x(r)) + ' ' + r1(y(m));
+    }
+    g += `<path d="${dM}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  }
+
+  // Current RTT marker
+  const xc = x(st4.rtt);
+  const mNow = mathisAt(st4.rtt), cNow = cap64At(st4.rtt);
+  const eff = Math.min(mNow, cNow);
+  g += `<line class="thr" x1="${xc}" x2="${xc}" y1="${mt}" y2="${H - mb}"/>`;
+  if (p > 0) g += `<circle cx="${xc}" cy="${y(mNow)}" r="5" fill="var(--blue)" stroke="var(--bg)" stroke-width="1.5"/>`;
+  g += `<circle cx="${xc}" cy="${y(cNow)}" r="4.5" fill="var(--rx)" stroke="var(--bg)" stroke-width="1.5"/>`;
+  const anchor = xc > W - 135 ? 'end' : 'start';
+  const dx = anchor === 'end' ? -8 : 8;
+  g += `<text class="strong" x="${xc + dx}" y="${Math.max(mt + 15, y(eff) - 8)}" text-anchor="${anchor}">RTT=${st4.rtt} ms → ${formatMbps(eff)}</text>`;
+
+  el.innerHTML = `<svg role="img" aria-label="Throughput de Mathis y límite de 64 KB en función del RTT">${g}</svg>`;
+}
+
+function renderPerf() {
+  const p = sliderToP(st4.lossSlider);
+  byId('pMssV').textContent = st4.mss + ' B';
+  byId('pRttV').textContent = st4.rtt + ' ms';
+  byId('pLossV').textContent = p === 0
+    ? '0% (sin pérdidas)'
+    : (p >= 0.001 ? fmt(p * 100, 2) + '%' : fmt(p * 100, 4) + '%');
+
+  const rttS = st4.rtt / 1000;
+  const bwMathis = p > 0 ? (st4.mss * 8 * C_MATHIS) / (rttS * Math.sqrt(p)) / 1e6 : Infinity;
+  const cap64 = (65535 * 8) / rttS / 1e6;
+  const wAvg = p > 0 ? C_MATHIS / Math.sqrt(p) : Infinity;
+  const eff = Math.min(bwMathis, cap64);
+
+  byId('outMathis').textContent = formatMbps(bwMathis);
+  byId('outWavg').textContent = Number.isFinite(wAvg) ? `${fmt(wAvg, 1)} seg (${fmt(wAvg * st4.mss / 1024, 1)} KB)` : 'Sin tope por p';
+  byId('outCap64').textContent = formatMbps(cap64);
+  byId('outEff').textContent = formatMbps(eff);
+
+  let msg = '';
+  if (p === 0) {
+    msg = `Sin pérdidas (p = 0), la fórmula de Mathis no aplica (daría ∞). El techo lo fija W / RTT: sin Window Scale (64 KB) llegás como máximo a ${formatMbps(cap64)}, aunque tu enlace sea de 1 Gbps. Para superarlo hace falta la opción Window Scale (negociada en el SYN).`;
+  } else if (bwMathis < cap64) {
+    msg = `Acá te limita la congestión / pérdidas (Mathis = ${formatMbps(bwMathis)} < tope de 64 KB). Fijate que subir el RTT a la mitad duplica el throughput, y bajar las pérdidas 4× lo duplica (por 1/√p).`;
+  } else {
+    msg = `Con p tan baja, Mathis permitiría ${formatMbps(bwMathis)}, pero sin Window Scale te frena antes la ventana del receptor de 64 KB (${formatMbps(cap64)}). Con Window Scale habilitado aprovecharías lo que permite Mathis.`;
+  }
+  byId('perfMsg').textContent = msg;
+
+  plotSaw(byId('figSaw'), p);
+  plotMathisCurve(byId('figMathisCurve'), p);
+}
+
+byId('pMss').addEventListener('input', e => { st4.mss = +e.target.value; renderPerf(); });
+byId('pRtt').addEventListener('input', e => { st4.rtt = +e.target.value; renderPerf(); });
+byId('pLoss').addEventListener('input', e => { st4.lossSlider = +e.target.value; renderPerf(); });
+document.querySelectorAll('#perfPresets button').forEach(b => b.addEventListener('click', () => {
+  const sc = {
+    std: { mss: 1460, rtt: 100, p: 1e-4 },
+    usa: { mss: 1460, rtt: 180, p: 1e-3 },
+    wifi: { mss: 1460, rtt: 30, p: 1e-2 },
+    noloss: { mss: 1460, rtt: 100, p: 0 }
+  }[b.dataset.sc];
+  st4.mss = sc.mss; st4.rtt = sc.rtt; st4.lossSlider = pToSlider(sc.p);
+  byId('pMss').value = st4.mss; byId('pRtt').value = st4.rtt; byId('pLoss').value = st4.lossSlider;
+  renderPerf();
+}));
+
+/* ==================== SECTION 5: FLASHCARDS ==================== */
+const QUESTIONS = [
+  {
+    id: 'q1', freq: 'Muy tomada',
+    q: '¿Qué parte de RED se puede modelar como un sistema de control de lazo cerrado? ¿Dónde corre?',
+    a: 'La realimentación entre el <strong>router (RED)</strong> y los <strong>emisores TCP</strong>: el router mide AvgLen (sensor + filtro EWMA), calcula P según [MinTh, MaxTh] (controlador) y descarta al azar (actuador); ~1 RTT después TCP detecta la pérdida y baja su cwnd a la mitad, reduciendo la cola. RED corre <em>solo en los routers</em>; en los hosts corre TCP. Sin fuentes reactivas (ej. UDP), el lazo no se cierra.'
+  },
+  {
+    id: 'q2', freq: 'Muy tomada',
+    q: '¿Cuál es la diferencia entre FIFO Drop Tail y RED? ¿Por qué RED mejora la utilización del enlace?',
+    a: 'Drop Tail descarta recién cuando la cola está 100% llena, tirando paquetes de muchos flujos a la vez: todos los TCP bajan su cwnd juntos (<strong>sincronización global</strong>) y el enlace queda subutilizado. RED descarta <strong>temprano y al azar de a pocos flujos</strong>, evitando que frenen todos a la vez y manteniendo el enlace más estable y aprovechado.'
+  },
+  {
+    id: 'q3', freq: 'Clásica de oral',
+    q: '¿Qué hace TCP Reno ante 3 ACKs duplicados vs ante un Timeout? ¿Cuándo vuelve cwnd a 1 MSS?',
+    a: 'Ante <strong>3 ACKs dup</strong> (señal leve: los paquetes siguientes sí llegan): retransmite rápido, fija <code>ssthresh = cwnd/2</code>, baja <code>cwnd</code> a la mitad (Fast Recovery) y sigue en Congestion Avoidance. Ante <strong>Timeout</strong> (señal grave: no llega nada): fija <code>ssthresh = cwnd/2</code>, cae a <code>cwnd = 1 MSS</code> y vuelve a <strong>Slow Start</strong>. También vuelve a 1 MSS en Tahoe ante 3 dup ACKs o tras un período ocioso > RTO.'
+  },
+  {
+    id: 'q4', freq: 'Muy tomada',
+    q: '¿Por qué se dice que TCP es "equitativo" frente a la congestión? ¿Qué pasa con UDP?',
+    a: 'Por <strong>AIMD</strong> (Chiu y Jain): todos los flujos aumentan aditivamente (+1 MSS/RTT, la diferencia entre sus tasas no cambia) y ante congestión reducen multiplicativamente (÷2, la diferencia se reduce a la mitad), convergiendo a <code>C/n</code> (Índice de Jain → 1). <strong>UDP</strong> no hace control de congestión: no baja su tasa al perder paquetes y desplaza a los flujos TCP.'
+  },
+  {
+    id: 'q5', freq: 'Muy tomada',
+    q: '¿Qué relación tiene la fórmula de Mathis con la ventana deslizante de nivel 2?',
+    a: 'Tienen la misma estructura: en N2 (sin errores) <code>BW = (MSS/RTT)·W</code> con ventana <strong>fija</strong>. En Mathis <code>BW = (MSS/RTT)·(C/√p)</code>, donde <code>C/√p</code> (≈ 3W/4) es la <strong>ventana promedio</strong> de un diente de sierra en estado estacionario (Congestion Avoidance), gobernada por la probabilidad de pérdida <code>p</code>.'
+  },
+  {
+    id: 'q6', freq: 'Righetti 2024',
+    q: 'Contrataste 100 Mbps, pero una descarga FTP desde EE.UU. va lenta y Netflix anda bárbaro. ¿Por qué?',
+    a: 'FTP usa 1 conexión TCP con <strong>RTT alto</strong> (~180 ms por propagación a <code>v ≈ ⅔ c</code> y colas) y pérdidas en la ruta (Mathis: <code>BW ∝ MSS/(RTT·√p)</code>), además de Wi-Fi half-duplex compartido (anomalía 802.11) y posible saturación de la subida de 10 Mbps frenando los ACKs. Netflix (aunque usa TCP) sirve desde <strong>CDNs locales</strong> en tu ISP (RTT mínimo y casi sin pérdidas), hace buffering y adapta el bitrate.'
+  },
+  {
+    id: 'q7', freq: 'Righetti 2023 / 2017',
+    q: '¿Por qué el RTO de TCP es adaptativo y cómo se calcula? ¿Se usan los ACKs duplicados para medir RTT?',
+    a: 'Es adaptativo porque el RTT en Internet varía con el ruteo y la congestión. Se estima con un filtro <strong>EWMA</strong> para la media (<code>SRTT</code>) y otro para la varianza (<strong>Jacobson/Karels</strong>: <code>RTO = SRTT + 4·RTTVAR</code>). <strong>Karn/Partridge</strong> descarta muestras de segmentos retransmitidos (ambigüedad) y aplica <em>backoff exponencial</em> (duplica el RTO tras cada timeout). Los <strong>ACKs duplicados NO</strong> miden RTT: solo disparan Fast Retransmit.'
+  },
+  {
+    id: 'q8', freq: 'Righetti 2017 / 2015',
+    q: 'Explicá la regla empírica T < W / C en ventana deslizante (con nombres y unidades) y el límite de 64 KB en TCP.',
+    a: '<code>T</code> = RTT [s], <code>W</code> = ventana [bits], <code>C</code> = capacidad del enlace [bps]. <code>W/C</code> es lo que tarda en transmitirse la ventana entera: si el primer ACK vuelve antes (<code>T &lt; W/C</code>, es decir <code>W &gt; C·T = BDP</code>), el emisor nunca queda ocioso y usa el 100% del canal. En TCP sin <em>Window Scale</em>, <code>RWND</code> tiene 16 bits (64 KB), lo que limita la tasa a <code>64 KB / RTT</code> aunque el enlace sea de 1 Gbps.'
+  }
+];
+
+const mastered = new Set(JSON.parse(localStorage.getItem('cong-mastered') || '[]'));
+
+function renderQuiz() {
+  const grid = byId('qGrid');
+  grid.innerHTML = '';
+  QUESTIONS.forEach(item => {
+    const isDone = mastered.has(item.id);
+    const card = document.createElement('div');
+    card.className = 'q-card' + (isDone ? ' mastered' : '');
+    card.innerHTML = `
+      <div class="q-top">
+        <div class="q-q">${item.q}</div>
+        <span class="q-freq">${item.freq}</span>
+      </div>
+      <div class="q-ans">${item.a}</div>
+      <div class="q-acts">
+        <button type="button" class="btn js-tog">Ver respuesta</button>
+        <button type="button" class="btn ${isDone ? 'ok' : ''} js-done">${isDone ? '✓ Ya me la sé' : 'Marcar dominada'}</button>
+      </div>`;
+    card.querySelector('.js-tog').addEventListener('click', e => {
+      const open = card.classList.toggle('open');
+      e.target.textContent = open ? 'Ocultar respuesta' : 'Ver respuesta';
+    });
+    card.querySelector('.js-done').addEventListener('click', () => {
+      if (mastered.has(item.id)) mastered.delete(item.id); else mastered.add(item.id);
+      localStorage.setItem('cong-mastered', JSON.stringify([...mastered]));
+      renderQuiz();
+    });
+    grid.appendChild(card);
+  });
+  const n = mastered.size, tot = QUESTIONS.length;
+  byId('qProgTxt').textContent = `${n} de ${tot} dominadas`;
+  byId('qProgBar').style.width = `${Math.round(100 * n / tot)}%`;
+}
+
+/* ==================== ACTIVE NAV ON SCROLL ==================== */
+const navAs = [...document.querySelectorAll('#navlinks a')];
+const secs = navAs.map(a => document.querySelector(a.getAttribute('href')));
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      navAs.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
+    }
+  });
+}, { rootMargin: '-25% 0px -65% 0px' });
+secs.forEach(s => s && io.observe(s));
+
+/* ==================== RESIZE OBSERVER & INIT ==================== */
+const figMap = [
+  ['figMM', () => plotMM(byId('figMM'))],
+  ['figPower', () => plotPower(byId('figPower'))],
+  ['figEwma', () => plotEwma(byId('figEwma'))],
+  ['figRedP', () => plotRedP(byId('figRedP'))],
+  ['figLoop', () => plotLoop(byId('figLoop'))],
+  ['figCwnd', () => plotCwnd(byId('figCwnd'))],
+  ['figAimd', () => plotAimd(byId('figAimd'))],
+  ['figSaw', () => plotSaw(byId('figSaw'), sliderToP(st4.lossSlider))],
+  ['figMathisCurve', () => plotMathisCurve(byId('figMathisCurve'), sliderToP(st4.lossSlider))]
+];
+const ro = new ResizeObserver(entries => {
+  entries.forEach(en => {
+    const f = figMap.find(([id]) => id === en.target.id);
+    if (f) f[1]();
+  });
+});
+figMap.forEach(([id]) => ro.observe(byId(id)));
+
+renderSec1();
+renderSec2();
+renderLoop();
+renderHostFlow();
+renderWinBar();
+loadDemoTcp();
+stepAimd(); stepAimd();
+renderPerf();
+renderQuiz();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1240e0">
+<title>Final Redes (UBA) — Índice interactivo</title>
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f7f8fc,#0a0d18);
+  --card:light-dark(#ffffff,#101528);
+  --pale:light-dark(#eef2ff,#161e3a);
+  --ink:light-dark(#0b0f1e,#e7eaf6);
+  --mute:light-dark(#4a5170,#9aa3c4);
+  --co:light-dark(#1240e0,#5b7dff);
+  --co-soft:light-dark(#e6ecff,#19244a);
+  --line:light-dark(#d5dcf5,#253058);
+  --or:#ff5a1f;
+  --or-soft:light-dark(#fff2ec,#2c1710);
+  --ok:light-dark(#177a47,#47cf8a);
+  --ok-soft:light-dark(#e6f6ed,#132b20);
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15.5px/1.5 Inter,system-ui,-apple-system,sans-serif;
+  overflow-x:clip;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+.band{padding-block:clamp(20px,3.2vw,38px);padding-inline:max(4.5vw,16px)}
+.in{max-width:1140px;margin:0 auto}
+
+/* Header */
+.top{background:#1240e0;color:#fff;padding-bottom:22px}
+.eyebrow{
+  display:inline-block;
+  font:600 12px var(--mono);
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:#cdd8ff;
+  background:#0d30b0;
+  border:1px solid #4c6ef5;
+  padding:3px 9px;
+  border-radius:999px;
+  margin-bottom:10px;
+}
+h1{font-size:clamp(26px,4.5vw,40px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+.top p{margin:8px 0 0;color:#dfe6ff;max-width:64ch;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.bar input{
+  font:15.5px Inter,sans-serif;
+  padding:10px 14px;
+  min-height:44px;
+  border-radius:10px;
+  border:1px solid #6f8cff;
+  background:#0d30b0;
+  color:#fff;
+  flex:1 1 250px;
+  max-width:440px;
+}
+.bar input::placeholder{color:#b9c6ff}
+.theme-btn{
+  font:500 14px Inter,sans-serif;
+  padding:9px 14px;
+  min-height:44px;
+  border:1px solid #6f8cff;
+  border-radius:10px;
+  background:transparent;
+  color:#dfe6ff;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.theme-btn:hover{background:#0d30b0}
+.global-prog{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font:600 14px "Space Grotesk",sans-serif;
+  color:#fff;
+  background:#0d30b0;
+  border:1px solid #4c6ef5;
+  padding:8px 13px;
+  border-radius:10px;
+}
+.global-prog i{display:block;width:96px;height:7px;background:#071d70;border-radius:4px;overflow:hidden}
+.global-prog i b{display:block;height:100%;background:var(--or);transition:width .25s}
+@media(max-width:720px){
+  .global-prog{margin-left:0;width:100%;justify-content:space-between}
+  .global-prog i{flex:1;max-width:160px}
+  .bar input{max-width:none}
+}
+
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{
+  outline:3px solid var(--or);
+  outline-offset:2px;
+}
+
+/* Filter pills */
+.pills{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding-bottom:4px;
+  margin-bottom:18px;
+  scrollbar-width:none;
+}
+.pills::-webkit-scrollbar{display:none}
+.pill{
+  flex:0 0 auto;
+  font:600 13.5px "Space Grotesk",sans-serif;
+  padding:8px 14px;
+  min-height:38px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  cursor:pointer;
+}
+.pill:hover{border-color:var(--co)}
+.pill[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+
+/* Guide cards grid */
+.sec-title{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 14px;
+}
+.sec-title h2{font-size:21px;margin:0}
+.sec-title span{font-size:13.5px;color:var(--mute)}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));
+  gap:16px;
+}
+.g-card{
+  display:flex;
+  flex-direction:column;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:18px;
+  transition:border-color .15s,transform .15s,box-shadow .15s;
+}
+.g-card:hover{
+  border-color:var(--co);
+  box-shadow:0 6px 20px rgba(18,64,224,.08);
+}
+.g-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:10px;
+}
+.badge{
+  font:700 11.5px "Space Grotesk",sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  padding:3px 9px;
+  border-radius:6px;
+  background:var(--co-soft);
+  color:var(--co);
+}
+.badge.hot{background:var(--or-soft);color:var(--or)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.unit-lbl{font:600 12px var(--mono);color:var(--mute)}
+
+.g-title{
+  font:700 20px/1.2 "Space Grotesk",sans-serif;
+  margin:0 0 8px;
+}
+.g-title a{
+  color:var(--ink);
+  text-decoration:none;
+}
+.g-title a:hover{color:var(--co)}
+.g-desc{
+  margin:0 0 14px;
+  font-size:14.5px;
+  color:var(--mute);
+  line-height:1.48;
+}
+
+/* Deep-link chips inside card */
+.jumps{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:16px;
+}
+.jump{
+  font:500 12.5px Inter,sans-serif;
+  color:var(--ink);
+  background:var(--pale);
+  border:1px solid var(--line);
+  text-decoration:none;
+  padding:4px 9px;
+  border-radius:7px;
+  white-space:nowrap;
+}
+.jump:hover{border-color:var(--co);color:var(--co)}
+
+.g-foot{
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.mini-prog{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font:600 12.5px "Space Grotesk",sans-serif;
+  color:var(--mute);
+}
+.mini-prog i{display:block;width:110px;height:5px;background:var(--pale);border-radius:3px;overflow:hidden}
+.mini-prog i b{display:block;height:100%;background:var(--ok)}
+.open-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  font:600 14px "Space Grotesk",sans-serif;
+  color:#fff;
+  background:var(--co);
+  text-decoration:none;
+  padding:9px 15px;
+  min-height:40px;
+  border-radius:9px;
+  white-space:nowrap;
+  margin-left:auto;
+}
+.open-btn:hover{filter:brightness(1.08)}
+
+/* PDFs & Docs section */
+.alt{background:var(--pale);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pdf-groups{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:16px;
+}
+.pdf-box{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:15px 16px;
+}
+.pdf-box h3{
+  font-size:15.5px;
+  margin:0 0 10px;
+  color:var(--co);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.pdf-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pdf-list a{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:9px 11px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--bg);
+  color:var(--ink);
+  text-decoration:none;
+  font-size:14px;
+  font-weight:500;
+}
+.pdf-list a:hover{border-color:var(--co);color:var(--co)}
+.pdf-tag{
+  font:600 11.5px var(--mono);
+  color:var(--mute);
+  white-space:nowrap;
+}
+
+/* Mobile server helper */
+.helper{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px 18px;
+}
+.helper summary{
+  font:600 15px "Space Grotesk",sans-serif;
+  cursor:pointer;
+  padding:4px 0;
+}
+.helper-body{
+  margin-top:12px;
+  font-size:14px;
+  color:var(--mute);
+  display:grid;
+  gap:10px;
+}
+.cmd-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 12px;
+  font:500 13.5px var(--mono);
+  color:var(--ink);
+  overflow-x:auto;
+}
+.copy-btn{
+  font:600 12px Inter,sans-serif;
+  padding:5px 10px;
+  border-radius:6px;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.copy-btn:hover{border-color:var(--co);color:var(--co)}
+.empty{
+  grid-column:1/-1;
+  text-align:center;
+  padding:32px 16px;
+  color:var(--mute);
+  background:var(--card);
+  border:1px dashed var(--line);
+  border-radius:12px;
+}
+footer{font-size:13px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+
+<header class="top band">
+  <div class="in">
+    <span class="eyebrow">DC · FCEyN · UBA — Castro / Righetti</span>
+    <h1>Teoría de las Comunicaciones — Guías interactivas</h1>
+    <p>Panel local para repasar desde la compu o el celular: simuladores, hojas de datos por capa, unidades de medición y preguntas reales de final.</p>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Buscar tema: Mathis, RED, Fourier, RSA, Shannon, CRC…" aria-label="Buscar guía o tema">
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
+      <div class="global-prog" title="Temas y flashcards marcados como dominados en este navegador">
+        <span id="gpText">Progreso: 0 / 91</span>
+        <i><b id="gpBar" style="width:0%"></b></i>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in">
+    <nav class="pills" id="pills" aria-label="Filtrar por categoría"></nav>
+
+    <div class="sec-title">
+      <h2>Visualizaciones y guías HTML</h2>
+      <span id="countLbl">5 guías</span>
+    </div>
+    <div class="grid" id="guideGrid"></div>
+  </div>
+</main>
+
+<section class="band alt" id="pdfsSec">
+  <div class="in">
+    <div class="sec-title">
+      <h2>PDFs y apuntes del repositorio</h2>
+      <span>Se abren directo en el navegador</span>
+    </div>
+    <div class="pdf-groups" id="pdfGrid"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-bottom:16px">
+  <div class="in">
+    <details class="helper">
+      <summary>📱 ¿Cómo abrir este índice desde el celular en tu Wi-Fi?</summary>
+      <div class="helper-body">
+        <div>1. Parado en la carpeta <code>final-redes/</code> en la Mac, levantá el servidor web local:</div>
+        <div class="cmd-row">
+          <code id="cmd1">python3 -m http.server 8000</code>
+          <button type="button" class="copy-btn" data-copy="cmd1">Copiar</button>
+        </div>
+        <div>2. Mirá la IP local Wi-Fi de tu Mac:</div>
+        <div class="cmd-row">
+          <code id="cmd2">ipconfig getifaddr en0</code>
+          <button type="button" class="copy-btn" data-copy="cmd2">Copiar</button>
+        </div>
+        <div>3. En el navegador del celular (conectado al mismo Wi-Fi) entrá a <code>http://TU_IP:8000</code>.</div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<footer class="band" style="padding-top:12px">
+  <div class="in">Estructura local ordenada · <code>html/</code> (guías interactivas) · <code>pdf/</code> (resúmenes, finales y clases) · <code>resumen.md</code> &amp; <code>finales_cubawiki.md</code></div>
+</footer>
+
+<script>
+{
+/* =====================================================================
+   REGISTRO DE GUÍAS HTML
+   Cuando se cree un nuevo HTML en `html/`, agregar su entrada acá
+   para que aparezca automáticamente en el índice, buscador y filtros.
+   ===================================================================== */
+const GUIDES = [
+  {
+    id: 'modelo-osi',
+    href: 'html/modelo-osi.html',
+    title: 'Modelo OSI y TCP/IP, capa por capa',
+    cat: 'transversal',
+    badge: 'Mapa general',
+    badgeType: '',
+    units: 'U1–U10 · Capas 1–7',
+    desc: 'Las 7 capas con sus PDUs, qué capas implementa cada dispositivo (hub, switch, router, host), animación de encapsulamiento y checklist completo de temas.',
+    keywords: 'osi tcp ip encapsulamiento pdu trama paquete segmento datagrama hub switch bridge router vlan arp dns http smtp nat crc',
+    progress: { type: 'obj', key: 'osi-estudiado', total: 69, label: 'temas' },
+    jumps: [
+      { label: 'Capa 7 · Aplicación', href: 'html/modelo-osi.html#capa-7' },
+      { label: 'Capa 4 · Transporte', href: 'html/modelo-osi.html#capa-4' },
+      { label: 'Capa 3 · Red', href: 'html/modelo-osi.html#capa-3' },
+      { label: 'Capa 2 · Enlace', href: 'html/modelo-osi.html#capa-2' },
+      { label: 'Capa 1 · Física', href: 'html/modelo-osi.html#capa-1' }
+    ]
+  },
+  {
+    id: 'preguntas-righetti',
+    href: 'html/preguntas-righetti.html',
+    title: 'Tracker de preguntas — Righetti (post-2021)',
+    cat: 'transversal',
+    badge: 'Righetti · Post-2021',
+    badgeType: 'hot',
+    units: 'U1–U10 · 36 preguntas',
+    desc: 'Checklist con las 36 preguntas más tomadas por Righetti desde 2021 (Nivel 1 núcleo duro y Nivel 2 frecuente), repreguntas desplegables, punteo ocultable de cómo responder y sorteo oral al azar.',
+    keywords: 'righetti preguntas tracker checklist final oral fourier shannon entropia congestion tcp rto mathis red equidad clave publica simetrica firma digital escenario hogareno netflix ftp delay rtt csma wifi ospf rip inundacion confiable fragmentacion ip dns vlan',
+    progress: { type: 'obj', key: 'righetti-estudiado', total: 36, label: 'preguntas' },
+    jumps: [
+      { label: '01. Físico y Shannon', href: 'html/preguntas-righetti.html#bloque-1' },
+      { label: '03. Congestión TCP', href: 'html/preguntas-righetti.html#bloque-3' },
+      { label: '04. Seguridad', href: 'html/preguntas-righetti.html#bloque-4' },
+      { label: '05. Caso hogareño', href: 'html/preguntas-righetti.html#bloque-5' },
+      { label: '06. Abiertas', href: 'html/preguntas-righetti.html#bloque-6' },
+      { label: 'Ping-pong al azar', href: 'html/preguntas-righetti.html#oral' }
+    ]
+  },
+  {
+    id: 'unidades-por-capa',
+    href: 'html/unidades-por-capa.html',
+    title: 'Unidades de medición por capa',
+    cat: 'transversal',
+    badge: 'Modo Test',
+    badgeType: 'hot',
+    units: 'U2–U8 · Fórmulas',
+    desc: 'Todas las magnitudes, símbolos y unidades exigidas en el final (Hz vs bps, dB vs lineal, bits/símbolo, BDP, RTT, MSS) con modo autoevaluación para tapar unidades.',
+    keywords: 'unidades magnitudes hz khz bps mbps baudios db snr shannon nyquist entropia bits simbolo rtt bdp mtu mss cwnd rwnd conversiones',
+    progress: null,
+    jumps: [
+      { label: 'Abrir tabla + Modo test', href: 'html/unidades-por-capa.html' }
+    ]
+  },
+  {
+    id: 'cuadrada-por-el-canal',
+    href: 'html/cuadrada-por-el-canal.html',
+    title: 'Onda cuadrada por canal limitado (Fourier)',
+    cat: 'fisica',
+    badge: 'Capa 1 · Física',
+    badgeType: '',
+    units: 'Unidad 3',
+    desc: 'Analizador de espectro y osciloscopio en vivo: qué armónicos impares (f₀, 3f₀, 5f₀…) sobreviven al ancho de banda del canal y respuesta modelo de final.',
+    keywords: 'fourier onda cuadrada armonicos impares senoide ancho de banda filtro pasa bajos 10 khz 15 khz nivel fisico',
+    progress: null,
+    jumps: [
+      { label: 'Simulador de espectro', href: 'html/cuadrada-por-el-canal.html' }
+    ]
+  },
+  {
+    id: 'csmaca-wifi',
+    href: 'html/csmaca-wifi.html',
+    title: '802.11 CSMA/CA (DCF), RTS/CTS y NAV',
+    cat: 'enlace',
+    badge: 'Capa 2 · Enlace',
+    badgeType: 'hot',
+    units: 'Unidad 5',
+    desc: 'Simulador paso a paso del intercambio RTS/CTS/Datos/ACK y portadora virtual (NAV), prioridades SIFS/DIFS, backoff congelable, estación oculta vs. expuesta, MACA vs. DCF y flashcards de final.',
+    keywords: 'wifi 802.11 csma ca cd dcf pcf maca macaw rts cts nav difs sifs pifs backoff congelable estacion oculta nodo expuesto ethernet 802.3 access point bridge enlace',
+    progress: { type: 'arr', key: 'wifi-mastered', total: 8, label: 'preguntas' },
+    jumps: [
+      { label: '1. Diagrama RTS/CTS + NAV', href: 'html/csmaca-wifi.html#diagrama' },
+      { label: '2. DIFS/SIFS y Backoff', href: 'html/csmaca-wifi.html#espacios' },
+      { label: '3. Oculto vs. Expuesto', href: 'html/csmaca-wifi.html#nodos' },
+      { label: '4. MACA · DCF · 802.3', href: 'html/csmaca-wifi.html#comparacion' },
+      { label: '5. Flashcards final', href: 'html/csmaca-wifi.html#final' }
+    ]
+  },
+  {
+    id: 'dominios-y-vlans',
+    href: 'html/dominios-y-vlans.html',
+    title: 'Dominios de colisión, broadcast y VLANs',
+    cat: 'enlace',
+    badge: 'Capa 2 · Enlace',
+    badgeType: '',
+    units: 'Unidad 5',
+    desc: 'Visualizador breve e interactivo de Hub, Switch L2, VLANs (802.1Q) y Router: probá broadcast ARP, unicast y dominios pintados para ver qué corta cada dispositivo ([D4]).',
+    keywords: 'dominio de colision broadcast hub switch bridge router vlan 802.1q trunk flooding arp full duplex capa 2 capa 3 d4',
+    progress: null,
+    jumps: [
+      { label: 'Abrir visualizador', href: 'html/dominios-y-vlans.html' }
+    ]
+  },
+  {
+    id: 'congestion-tcp',
+    href: 'html/congestion-tcp.html',
+    title: 'Control de congestión, RED y performance TCP',
+    cat: 'transporte',
+    badge: 'Capa 4 · Transporte',
+    badgeType: 'ok',
+    units: 'Unidades 4 y 8',
+    desc: 'Recorrido interactivo desde colas M/M/1 y colapso por congestión, RED como lazo cerrado, Slow Start/AIMD (Tahoe vs Reno), cálculo de RTO y fórmula de Mathis.',
+    keywords: 'congestion tcp colas mm1 drop tail red random early detection ewma lazo cerrado slow start aimd fast retransmit recovery tahoe reno rto jacobson karn mathis ventana deslizante bdp equidad udp',
+    progress: { type: 'arr', key: 'cong-mastered', total: 8, label: 'preguntas' },
+    jumps: [
+      { label: '1. Colas M/M/1', href: 'html/congestion-tcp.html#colas' },
+      { label: '2. RED y lazo cerrado', href: 'html/congestion-tcp.html#red' },
+      { label: '3. Slow Start & AIMD', href: 'html/congestion-tcp.html#tcp' },
+      { label: '4. Mathis y T < W/C', href: 'html/congestion-tcp.html#perf' },
+      { label: '5. Flashcards final', href: 'html/congestion-tcp.html#final' }
+    ]
+  },
+  {
+    id: 'seguridad-redes',
+    href: 'html/seguridad-redes.html',
+    title: 'Seguridad en Redes y Criptografía',
+    cat: 'seguridad',
+    badge: 'Seguridad',
+    badgeType: 'hot',
+    units: 'Unidad 10',
+    desc: 'Laboratorio interactivo: propiedades y secreto perfecto (OTP), esquemas A/B → C simétrico vs clave pública, RSA, SHA-256 en vivo, firma digital, PKI, TLS, IPsec, PGP y SYN cookies.',
+    keywords: 'seguridad criptografia confidencialidad integridad autenticacion no repudio shannon one time pad otp simetrica asimetrica clave publica privada rsa diffie hellman hash sha256 md5 mac firma digital ca pki certificados tls https ipsec pgp firewall syn flood cookies',
+    progress: { type: 'arr', key: 'seg-mastered', total: 14, label: 'preguntas' },
+    jumps: [
+      { label: '1. Marco y OTP', href: 'html/seguridad-redes.html#marco' },
+      { label: '2. Simétrica vs Pública', href: 'html/seguridad-redes.html#cripto' },
+      { label: '3. Hash y Firma', href: 'html/seguridad-redes.html#firma' },
+      { label: '4. KDC y PKI', href: 'html/seguridad-redes.html#auth' },
+      { label: '5. TLS, IPsec y Ataques', href: 'html/seguridad-redes.html#capas' },
+      { label: '7. Flashcards Righetti', href: 'html/seguridad-redes.html#final' }
+    ]
+  }
+];
+
+const CATEGORIES = [
+  { id: 'all', label: 'Todas' },
+  { id: 'transversal', label: 'Transversales' },
+  { id: 'fisica', label: 'Capa 1 · Física' },
+  { id: 'enlace', label: 'Capa 2 · Enlace' },
+  { id: 'transporte', label: 'Capa 4 · Transporte' },
+  { id: 'seguridad', label: 'Seguridad (U10)' }
+];
+
+const PDF_GROUPS = [
+  {
+    title: 'Resúmenes teóricos',
+    items: [
+      { name: 'Resumen Final — Parte 1 (U1 a U7)', href: 'pdf/resumenes/TdC_Resumen_Final_P1.pdf', tag: '67 págs', kw: 'resumen parte 1 introduccion informacion fisico enlace ruteo ip' },
+      { name: 'Resumen Final — Parte 2 (U8 a U10)', href: 'pdf/resumenes/TdC_Resumen_Final_P2.pdf', tag: '55 págs', kw: 'resumen parte 2 transporte tcp udp aplicacion dns http seguridad' },
+      { name: 'Apuntes Teóricas (Julián Sackmann)', href: 'pdf/resumenes/Redes.pdf', tag: '51 págs', kw: 'sackmann teoricas apuntes completos' }
+    ]
+  },
+  {
+    title: 'Compilados de finales',
+    items: [
+      { name: 'Preguntas desarrolladas típicas ("PDF 2")', href: 'pdf/finales/Preguntas_Redes_Final.pdf', tag: '27 págs', kw: 'preguntas finales desarrolladas pdf 2' },
+      { name: '117 Preguntas de Final por Unidad', href: 'pdf/finales/Preguntas_de_Final_de_Redes.pdf', tag: '21 págs', kw: '117 preguntas por unidad practica final' }
+    ]
+  },
+  {
+    title: 'Slides de clases',
+    items: [
+      { name: 'Control de Congestión (1C 2023)', href: 'pdf/clases/Congestion-1C-2023.pdf', tag: 'Slides', kw: 'congestion slides red tcp colas' },
+      { name: 'Seguridad en Redes — Teórica', href: 'pdf/clases/seguridad-teorica.pdf', tag: 'Slides', kw: 'seguridad teorica criptografia slides' },
+      { name: 'Seguridad en Redes — Práctica', href: 'pdf/clases/seguridad-practica.pdf', tag: 'Slides', kw: 'seguridad practica tls ipsec pgp firewall' }
+    ]
+  }
+];
+
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function readDone(p) {
+  if (!p) return 0;
+  try {
+    const raw = localStorage.getItem(p.key);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    if (p.type === 'arr' && Array.isArray(parsed)) return Math.min(p.total, parsed.length);
+    if (p.type === 'obj' && parsed && typeof parsed === 'object') {
+      return Math.min(p.total, Object.values(parsed).filter(Boolean).length);
+    }
+  } catch (e) {}
+  return 0;
+}
+
+let curCat = 'all';
+let query = '';
+
+function renderPills() {
+  $('pills').innerHTML = CATEGORIES.map(c => {
+    const n = c.id === 'all' ? GUIDES.length : GUIDES.filter(g => g.cat === c.id).length;
+    return `<button type="button" class="pill" data-cat="${c.id}" aria-pressed="${curCat === c.id}">${c.label} (${n})</button>`;
+  }).join('');
+}
+
+function renderGuides() {
+  const list = GUIDES.filter(g => {
+    if (curCat !== 'all' && g.cat !== curCat) return false;
+    if (!query) return true;
+    const hay = norm(`${g.title} ${g.units} ${g.desc} ${g.keywords} ${g.jumps.map(j => j.label).join(' ')}`);
+    return hay.includes(query);
+  });
+
+  $('countLbl').textContent = `${list.length} ${list.length === 1 ? 'guía' : 'guías'}`;
+
+  if (!list.length) {
+    $('guideGrid').innerHTML = `<div class="empty">No hay guías HTML que coincidan con “${$('q').value.replace(/[&<>"]/g, '')}”.</div>`;
+    return;
+  }
+
+  $('guideGrid').innerHTML = list.map(g => {
+    const done = readDone(g.progress);
+    const pct = g.progress ? Math.round((done / g.progress.total) * 100) : 0;
+    const progHtml = g.progress
+      ? `<div class="mini-prog"><span>${done} / ${g.progress.total} ${g.progress.label}</span><i><b style="width:${pct}%"></b></i></div>`
+      : `<div class="mini-prog"><span>Interactivo</span></div>`;
+
+    return `
+      <article class="g-card">
+        <div class="g-top">
+          <span class="badge ${g.badgeType}">${g.badge}</span>
+          <span class="unit-lbl">${g.units}</span>
+        </div>
+        <h3 class="g-title"><a href="${g.href}">${g.title}</a></h3>
+        <p class="g-desc">${g.desc}</p>
+        <div class="jumps">
+          ${g.jumps.map(j => `<a class="jump" href="${j.href}">${j.label}</a>`).join('')}
+        </div>
+        <div class="g-foot">
+          ${progHtml}
+          <a class="open-btn" href="${g.href}">Abrir →</a>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function renderPdfs() {
+  const groups = PDF_GROUPS.map(grp => {
+    const items = grp.items.filter(it => !query || norm(`${grp.title} ${it.name} ${it.kw}`).includes(query));
+    return { ...grp, items };
+  }).filter(grp => grp.items.length > 0);
+
+  $('pdfsSec').style.display = groups.length ? '' : 'none';
+  $('pdfGrid').innerHTML = groups.map(grp => `
+    <div class="pdf-box">
+      <h3>${grp.title}</h3>
+      <ul class="pdf-list">
+        ${grp.items.map(it => `
+          <li>
+            <a href="${it.href}">
+              <span>${it.name}</span>
+              <span class="pdf-tag">${it.tag}</span>
+            </a>
+          </li>`).join('')}
+      </ul>
+    </div>`).join('');
+}
+
+function renderGlobalProgress() {
+  let tot = 0, done = 0;
+  GUIDES.forEach(g => {
+    if (g.progress) {
+      tot += g.progress.total;
+      done += readDone(g.progress);
+    }
+  });
+  $('gpText').textContent = `Progreso: ${done} / ${tot}`;
+  $('gpBar').style.width = (tot ? (done / tot) * 100 : 0) + '%';
+}
+
+$('pills').addEventListener('click', e => {
+  const b = e.target.closest('.pill');
+  if (!b) return;
+  curCat = b.dataset.cat;
+  renderPills();
+  renderGuides();
+});
+
+$('q').addEventListener('input', e => {
+  query = norm(e.target.value.trim());
+  renderGuides();
+  renderPdfs();
+});
+
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const txt = $(btn.dataset.copy).textContent;
+    try {
+      await navigator.clipboard.writeText(txt);
+      const prev = btn.textContent;
+      btn.textContent = '¡Copiado!';
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    } catch (e) {}
+  });
+});
+
+/* Theme sync with all guides ('redes-theme') */
+const themeBtn = $('themeBtn');
+const themes = ['auto', 'light', 'dark'];
+let tIdx = 0;
+try { tIdx = Math.max(0, themes.indexOf(localStorage.getItem('redes-theme') || 'auto')); } catch (e) {}
+function applyTheme() {
+  const t = themes[tIdx];
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  themeBtn.textContent = 'Tema: ' + (t === 'auto' ? 'auto' : t === 'light' ? 'claro' : 'oscuro');
+  try {
+    localStorage.setItem('redes-theme', t);
+    localStorage.setItem('seg-theme', t);
+  } catch (e) {}
+}
+themeBtn.addEventListener('click', () => {
+  tIdx = (tIdx + 1) % themes.length;
+  applyTheme();
+});
+
+window.addEventListener('pageshow', () => {
+  renderGuides();
+  renderGlobalProgress();
+});
+
+applyTheme();
+renderPills();
+renderGuides();
+renderPdfs();
+renderGlobalProgress();
+}
+</script>
+</body>
+</html>

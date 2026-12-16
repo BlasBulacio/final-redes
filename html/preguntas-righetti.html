@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracker de preguntas — Final Righetti (post-2021)</title>
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);
+  --ink:light-dark(#0b0f1e,#e7eaf6);
+  --mute:light-dark(#4a5170,#9aa3c4);
+  --co:light-dark(#1240e0,#5b7dff);
+  --pale:light-dark(#eef2ff,#141b36);
+  --line:light-dark(#cfd7f5,#26305a);
+  --or:#ff5a1f;
+  --or-soft:light-dark(#fff2ec,#2c1710);
+  --ok:light-dark(#177a47,#47cf8a);
+  --ok-soft:light-dark(#edf9f2,#0f261b);
+  --ok-line:light-dark(#a9dfc0,#245c40);
+  --card:light-dark(#fff,#0f1430);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(30px,4.8vw,46px);line-height:1.06;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:26px;line-height:1.12;margin:0 0 6px}
+h3{font-size:19px;margin:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--pale);padding:1px 5px;border-radius:4px}
+.ov{text-decoration:overline}
+.band{padding-block:clamp(24px,3.5vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+
+/* Top bar */
+.top{background:#1240e0;color:#fff;padding-bottom:22px}
+.top p{margin:8px 0 0;max-width:66ch;color:#dfe6ff}
+.home-link{display:inline-flex;align-items:center;gap:6px;font:600 14px "Space Grotesk",Inter,sans-serif;color:#dfe6ff;text-decoration:none;padding:6px 11px;border:1px solid #6f8cff;border-radius:8px;margin-bottom:12px}
+.home-link:hover{background:#0d30b0;color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.bar input{font:16px Inter,sans-serif;padding:10px 14px;border-radius:8px;border:1px solid #6f8cff;background:#0d30b0;color:#fff;width:min(340px,100%)}
+.bar input::placeholder{color:#b9c6ff}
+.tg{display:inline-flex;border:1px solid #6f8cff;border-radius:8px;overflow:hidden}
+.tg button{font:500 14.5px Inter,sans-serif;padding:10px 13px;min-height:44px;border:0;background:transparent;color:#dfe6ff;cursor:pointer;white-space:nowrap}
+.tg button[aria-pressed=true]{background:#fff;color:#1240e0;font-weight:600}
+.prog{margin-left:auto;font:600 15px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:10px}
+.prog i{display:block;width:120px;height:8px;background:#0d30b0;border-radius:4px;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--or);transition:width .2s}
+.theme-btn{font:500 15px Inter,sans-serif;padding:10px 14px;min-height:44px;border:1px solid #6f8cff;border-radius:8px;background:transparent;color:#dfe6ff;cursor:pointer;white-space:nowrap}
+.theme-btn:hover{background:#0d30b0}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* Main two-column layout */
+.main{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stack{position:sticky;top:16px;display:grid;gap:6px}
+.grp{font:600 12.5px "Space Grotesk",Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);display:flex;align-items:center;gap:8px;margin:8px 2px 2px}
+.grp:first-child{margin-top:0}
+.grp:before,.grp:after{content:"";flex:1;height:1px;background:var(--line)}
+.grp.t1{color:var(--or)}
+.slab{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:58px;cursor:pointer;color:var(--ink);font:inherit;background:color-mix(in srgb,var(--co) var(--t),var(--bg));transition:transform .15s}
+.slab:hover{transform:translateX(4px)}
+.slab .k{font:700 22px/1 "Space Grotesk",sans-serif;color:var(--co)}
+.slab.tier1 .k{color:var(--or)}
+.slab .nm{font:600 16px/1.2 "Space Grotesk",sans-serif}
+.slab .pd{font-size:13px;color:var(--mute)}
+.slab .mt{font:600 13px "Space Grotesk",sans-serif;color:var(--mute);text-align:right;white-space:nowrap}
+.slab .mt i{display:block;width:54px;height:5px;margin-top:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.slab .mt i b{display:block;height:100%;background:var(--co)}
+.slab.tier1 .mt i b{background:var(--or)}
+.slab[aria-current=true]{background:var(--co);border-color:var(--co);color:#fff}
+.slab[aria-current=true] .k,.slab[aria-current=true] .pd,.slab[aria-current=true] .mt{color:#fff}
+.slab[aria-current=true] .mt i{background:rgba(255,255,255,.28)}
+.slab[aria-current=true] .mt i b{background:var(--or)}
+.slab.dim{opacity:.4}
+.slab .hit{background:var(--or);color:#fff;border-radius:10px;padding:1px 8px}
+
+/* Right sheet */
+.sheet{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.sh-hd{background:var(--pale);padding:20px 22px;display:grid;gap:14px}
+.sh-hd .row{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.sh-hd .big{font:700 clamp(38px,5.2vw,56px)/.9 "Space Grotesk",sans-serif;color:var(--co)}
+.sh-hd .big.t1{color:var(--or)}
+.badge{display:inline-block;font:700 11.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:6px;background:color-mix(in srgb,var(--co) 14%,transparent);color:var(--co);margin-left:auto}
+.badge.t1{background:var(--or-soft);color:var(--or)}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.spec div{background:var(--card);padding:8px 10px}
+.spec dt{font-size:12.5px;color:var(--mute)}
+.spec dd{margin:0;font-weight:600;font-size:14.5px}
+.spec dd a{color:var(--co);text-decoration:none}
+.spec dd a:hover{text-decoration:underline}
+.sh-bd{padding:18px 22px 22px}
+.fn{margin:0 0 16px;color:var(--mute);max-width:72ch}
+.list-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.list-hd small{font-size:13px;color:var(--mute)}
+
+/* Question items */
+.tp{border-top:1px solid var(--line)}
+.tp > summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 2px;cursor:pointer;list-style:none;min-height:48px}
+.tp > summary::-webkit-details-marker{display:none}
+.tp > summary .ttl{font-weight:600;line-height:1.4;padding-top:1px}
+.tp > summary .q{grid-column:3;grid-row:1;margin-right:26px;font-size:12.5px;color:var(--mute);white-space:nowrap;padding-top:3px}
+.tp > summary:after{content:"+";grid-column:3;grid-row:1;justify-self:end;font:600 20px/1.1 "Space Grotesk";color:var(--co);margin-left:10px}
+.tp[open] > summary:after{content:"−"}
+.tp .sub-lbl{font:600 12.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 6px 38px}
+.tp > ul{margin:0 0 10px 38px;padding-left:18px}
+.tp > ul li{margin:4px 0;color:var(--ink)}
+.tp .dates{margin:0 0 10px 38px;font-size:13px;color:var(--mute)}
+.tp .lay{font-size:13px;color:var(--co);font-weight:600;margin:0 0 6px 38px}
+.ck{appearance:none;width:24px;height:24px;border:2px solid var(--co);border-radius:6px;margin:1px 0 0;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+.ck:checked{background:var(--co)}
+.ck:checked:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.tp.done > summary .ttl{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
+.empty{color:var(--mute);padding:20px 0;margin:0}
+
+/* Hidden collapsible answer punteo */
+.ans{margin:0 0 16px 38px;border:1.5px dashed var(--line);border-radius:10px;background:var(--bg);transition:border-color .15s,background .15s}
+.ans[open]{border-color:var(--ok-line);background:var(--ok-soft)}
+.ans > summary{display:flex;align-items:center;gap:8px;padding:9px 13px;cursor:pointer;list-style:none;font:600 13.5px "Space Grotesk",Inter,sans-serif;color:var(--mute);user-select:none}
+.ans > summary::-webkit-details-marker{display:none}
+.ans > summary:before{content:"▸";font-size:14px;color:var(--ok);transition:transform .15s}
+.ans[open] > summary{color:var(--ok);border-bottom:1px dashed var(--ok-line)}
+.ans[open] > summary:before{transform:rotate(90deg)}
+.ans > summary span{font-weight:500;font-size:12.5px;opacity:.8;margin-left:auto}
+.ans ul{margin:0;padding:10px 14px 12px 28px;font-size:14.5px;line-height:1.5}
+.ans li{margin:5px 0;color:var(--ink)}
+.ans li b{color:var(--ink)}
+
+/* Lower band: random oral ping-pong */
+.alt{background:var(--pale);border-top:1px solid var(--line)}
+.lead{color:var(--mute);margin:0 0 16px;max-width:68ch}
+.oral-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:grid;gap:14px}
+.oral-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.oral-pills{display:inline-flex;gap:6px;flex-wrap:wrap}
+.pill{font:600 13.5px "Space Grotesk",sans-serif;padding:7px 12px;min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pill[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.oral-meta{font:600 13px "Space Grotesk",sans-serif;color:var(--co)}
+.oral-meta.t1{color:var(--or)}
+.oral-q{font:700 clamp(19px,2.4vw,24px)/1.3 "Space Grotesk",Inter,sans-serif;margin:0}
+.oral-det{border-top:1px dashed var(--line);padding-top:10px}
+.oral-det summary{font:600 14.5px "Space Grotesk",sans-serif;color:var(--co);cursor:pointer;padding:4px 0}
+.oral-det ul{margin:8px 0 4px;padding-left:20px}
+.oral-det li{margin:4px 0}
+.oral-box .ans{margin:0}
+.oral-nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--co);background:var(--co);color:#fff;cursor:pointer}
+.btn.o{background:transparent;color:var(--co)}
+.btn.ok{border-color:var(--ok);background:var(--ok);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* Footer */
+footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.ft-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.reset-btn{font:500 13.5px Inter,sans-serif;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.reset-btn:hover{border-color:var(--or);color:var(--or)}
+
+@media(prefers-reduced-motion:reduce){.slab,.prog i b,.ans,.ans > summary:before{transition:none}}
+@media(max-width:860px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .stack{position:static}
+  .prog{margin-left:0}
+  .badge{margin-left:0}
+}
+@media(max-width:600px){
+  .slab{min-height:52px;padding:9px 10px}
+  .slab .pd{display:none}
+  .sh-hd,.sh-bd,.oral-box{padding-left:14px;padding-right:14px}
+  .tp > summary{grid-template-columns:26px minmax(0,1fr) 22px}
+  .tp > summary .q{display:none}
+  .tp .sub-lbl,.tp > ul,.tp .dates,.tp .lay,.ans{margin-left:10px}
+  .ans > summary span{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top band">
+ <div class="in">
+  <a class="home-link" href="../index.html">← Inicio</a>
+  <h1>Preguntas de final — Righetti (post-2021)</h1>
+  <p>Tracker para Teoría de las Comunicaciones (plan viejo). Elegí un bloque, contestá cada pregunta con sus repreguntas y recién después abrí la ventanita oculta con el punteo clave para chequear si no te faltó nada.</p>
+  <div class="bar">
+   <input id="q" type="search" placeholder="Buscar: Fourier, Shannon, TCP, Mathis, OSPF…" aria-label="Buscar pregunta">
+   <div class="tg" role="group" aria-label="Filtro de preguntas">
+    <button id="f-all" aria-pressed="true">Todas</button>
+    <button id="f-t1" aria-pressed="false">Solo Nivel 1</button>
+    <button id="f-pend" aria-pressed="false">Pendientes</button>
+   </div>
+   <div class="prog sg"><span id="pt">0 de 0 preguntas</span><i><b id="pb" style="width:0"></b></i></div>
+   <button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="in main">
+  <nav class="stack" id="stack" aria-label="Bloques de preguntas"></nav>
+  <section class="sheet" id="sheet" aria-live="polite"></section>
+ </div>
+</main>
+
+<section class="band alt" id="oral">
+ <div class="in">
+  <h2>Ping-pong oral al azar</h2>
+  <p class="lead">Sacá una pregunta aleatoria para practicar en voz alta como en el oral de Righetti. Cuando termines de responder, desplegá las repreguntas y el punteo oculto para autocorregirte.</p>
+  <div class="oral-box" id="oralBox">
+   <div class="oral-top">
+    <div class="oral-pills" role="group" aria-label="Origen del sorteo">
+     <button type="button" class="pill" data-pool="pend1" aria-pressed="true">Nivel 1 pendientes</button>
+     <button type="button" class="pill" data-pool="pend" aria-pressed="false">Todas pendientes</button>
+     <button type="button" class="pill" data-pool="all" aria-pressed="false">Todas (36)</button>
+    </div>
+    <span class="oral-meta" id="oralMeta"></span>
+   </div>
+   <p class="oral-q" id="oralQ"></p>
+   <details class="oral-det" id="oralDet">
+    <summary>Ver repreguntas y variantes posibles</summary>
+    <ul id="oralFollow"></ul>
+   </details>
+   <details class="ans" id="oralAns">
+    <summary>Cómo responder (punteo oculto)<span>abrir después de contestar</span></summary>
+    <ul id="oralAnsList"></ul>
+   </details>
+   <div class="oral-nav">
+    <button type="button" class="btn" id="oralNext">Otra pregunta</button>
+    <button type="button" class="btn o" id="oralMark">Marcar como dominada</button>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="in ft-row">
+  <span>Relevado sobre mesas de Righetti y conjuntas Castro–Righetti (2021–2026) de <i>Teoría de las Comunicaciones</i> (plan viejo). Tu progreso queda guardado solo en este navegador.</span>
+  <button type="button" class="reset-btn" id="resetBtn">Reiniciar marcas</button>
+ </div>
+</footer>
+
+<script>
+{
+const B=[
+{
+ id:1,tier:1,name:'Físico, Fourier y Shannon',units:'U2 · U3',
+ dates:'Última fecha · 2023 · 2022 · 2021',
+ guide:{label:'Onda cuadrada (Fourier)',href:'cuadrada-por-el-canal.html'},
+ desc:'El encadenamiento clásico de entrada en Righetti: pasar del ancho de banda físico (Hz) y Fourier directo a la capacidad de canal con ruido y los aportes de Shannon.',
+ Q:[
+  {id:'b1-bw',tag:'2023 · 2021',
+   q:'¿Qué significa el ancho de banda de un medio de transmisión y de una señal?',
+   dates:'27/07/2023 (oral) · 22/12/2021 · 18/11/2021',
+   f:['¿En qué unidad se mide?','¿Cuál es la diferencia respecto de la tasa de transferencia?','¿A qué tipo de señales se aplica el concepto?'],
+   a:[
+    '<b>Medio de transmisión:</b> rango de frecuencias que deja pasar sin atenuación significativa (<code>B = f<sub>max</sub> − f<sub>min</sub></code>, en <b>Hz</b>); actúa como filtro pasabanda.',
+    '<b>Señal:</b> ancho de su espectro de Fourier (en <b>Hz</b>); en la práctica, banda efectiva donde se concentra casi toda su energía.',
+    '<b>Trampa clásica:</b> <b>Hz ≠ bps</b> (tasa de transferencia). Se vinculan mediante Nyquist (sin ruido) y Shannon (con ruido).',
+    '<b>A qué señales aplica:</b> a todas (por Fourier toda señal es suma de senoidales; lo que cae fuera de B se recorta y deforma).'
+   ]},
+  {id:'b1-fourier',tag:'Última fecha',
+   q:'Una señal cuadrada de 5 kHz pasa por un canal de ancho de banda de 10 kHz y a la salida llega una senoidal de 5 kHz: explicar qué ocurre en el dibujo.',
+   dates:'Última fecha de Righetti',
+   f:['¿Qué forma de onda llegaría si el canal dejara pasar frecuencias hasta 16 kHz o hasta 26 kHz?','¿Se puede transmitir una onda cuadrada perfecta por un medio físico real?','¿Lleva información una señal cuadrada periódica?','¿Cómo harías para transmitir datos digitales sobre un canal con ancho de banda limitado?'],
+   a:[
+    '<b>Serie de Fourier:</b> una cuadrada simétrica (±A, f<sub>0</sub> = 5 kHz) es suma infinita de <b>armónicas impares</b> (f<sub>0</sub>, 3f<sub>0</sub>, 5f<sub>0</sub>…) con amplitud <code>4A/(kπ)</code>.',
+    '<b>Efecto del canal (10 kHz):</b> actúa como filtro pasabajos → deja pasar solo la fundamental (5 kHz) y corta la 3ª armónica (15 kHz) y superiores → sale una <b>senoidal pura de 5 kHz</b>.',
+    '<b>Variantes:</b> hasta 16 kHz pasan f<sub>0</sub> y 3f<sub>0</sub> (cuadrada redondeada con ondulaciones); hasta 26 kHz pasan 1ª, 3ª y 5ª. Nunca sale cuadrada perfecta (requiere B = ∞).',
+    '<b>Info y transmisión digital:</b> una cuadrada periódica fija <b>no lleva información</b> (P = 1 ⇒ I = 0). Para mandar bits por canal limitado se <b>modula</b> una portadora (módem) o se regeneran niveles en el receptor.'
+   ]},
+  {id:'b1-shannon',tag:'Última · 2021',
+   q:'Siguiendo con el canal anterior, ¿cómo se calcula la capacidad máxima de transmisión binaria según Shannon sobre un canal con ruido?',
+   dates:'Última fecha · 22/12/2021 · 18/11/2021',
+   f:['Escribir la ecuación completa y explicar el significado y las unidades de cada magnitud.','¿Qué conversión hace falta si la relación señal/ruido viene expresada en dB?','¿Qué rinde más para aumentar la capacidad: duplicar el ancho de banda o duplicar la relación señal/ruido?'],
+   a:[
+    '<b>Shannon-Hartley:</b> <code>C = B · log<sub>2</sub>(1 + S/N)</code> (canal con ruido blanco gaussiano).',
+    '<b>Unidades:</b> <code>C</code> en <b>bits/s</b> (tasa máxima teórica libre de errores), <code>B</code> en <b>Hz</b>, <code>S/N</code> <b>adimensional</b> (cociente de potencias W/W).',
+    '<b>Trampa dB:</b> si S/N viene en dB, convertir primero a escala lineal: <code>S/N = 10<sup>dB/10</sup></code> (nunca meter dB en el log).',
+    '<b>Sensibilidad:</b> C crece <b>linealmente con B</b> y solo <b>logarítmicamente con S/N</b> → rinde mucho más sumar ancho de banda que potencia. (No confundir con Nyquist <code>2B·log<sub>2</sub>M</code> ni con BDP).'
+   ]},
+  {id:'b1-diagrama',tag:'Última · 2022',
+   q:'Dibujar un diagrama conceptual de un sistema de comunicaciones (emisor, canal, receptor y etapas intermedias) y ubicar dónde actúa cada relación fundamental de Teoría de la Información.',
+   dates:'Última fecha (dibujo) · 20/07/2022 · 11/09/2024',
+   f:['Ubicar la entropía, la desigualdad de longitud media de código y la capacidad de Shannon.','Explicar qué representa cada igualdad y cada desigualdad, con las unidades de todas las variables.','¿Qué relación vincula la tasa de generación de la fuente con la capacidad del canal?'],
+   a:[
+    '<b>Cadena de bloques:</b> Fuente S → Codif. de fuente → Codif. de canal → Modulador/Tx → <b>Canal (B Hz + Ruido N)</b> → Demod./Rx → Decod. canal → Decod. fuente → Destino.',
+    '<b>En la Fuente (definiciones):</b> <code>I = log<sub>2</sub>(1/p<sub>k</sub>)</code> [bits] y <code>H(S) = Σ p<sub>k</sub>·log<sub>2</sub>(1/p<sub>k</sub>)</code> [<b>bits/símbolo</b>].',
+    '<b>En Codif. de fuente (1er teorema):</b> <code><span class="ov">L</span> ≥ H(S)</code> [<b>dígitos binarios/símbolo</b>] (límite de compresión sin pérdida).',
+    '<b>En Canal y Codif. de canal (2do teorema):</b> <code>C = B·log<sub>2</sub>(1 + S/N)</code> [<b>bits/s</b>]; si <code>H(S)/T<sub>s</sub> ≤ C/T<sub>c</sub></code> (con C en bits/uso), existe código con error arbitrariamente bajo.'
+   ]},
+  {id:'b1-aporte',tag:'2023 oral',
+   q:'De todo lo visto en la materia, ¿cuál fue el mayor aporte de Shannon?',
+   dates:'27/07/2023 (oral)',
+   f:['¿Qué dos grandes límites teóricos estableció para las comunicaciones?','Según Shannon, ¿existen sistemas criptográficos perfectamente seguros? ¿Se usan en redes reales y por qué?'],
+   a:[
+    '<b>Teoría matemática de la comunicación (1948):</b> formalizó qué es la información (bit) y la entropía <code>H(S)</code>.',
+    '<b>Dos límites fundamentales:</b> cota inferior de compresión sin pérdida (<code><span class="ov">L</span> ≥ H</code>) y <b>capacidad de canal con ruido</b> (si <code>R &lt; C</code> se puede transmitir sin errores).',
+    '<b>Secreto perfecto (1949):</b> demostró que existen (<code>I(M;C) = 0</code> si <code>H(K) ≥ H(M)</code>) con el <b>one-time pad</b>, pero casi no se usa en redes por el problema de distribuir claves aleatorias tan largas como todo el tráfico y de un solo uso → en la práctica se usa seguridad computacional.'
+   ]}
+ ]
+},
+{
+ id:2,tier:1,name:'Entropía y Teoría de la Información',units:'Unidad 2',
+ dates:'2022 · 2021 (×3)',
+ guide:{label:'Unidades por capa',href:'unidades-por-capa.html'},
+ desc:'Preguntas sobre fuentes de memoria nula, definición e interpretaciones de entropía, cota de compresión sin pérdida y transmisión por canales ruidosos.',
+ Q:[
+  {id:'b2-entropia',tag:'2021 (×3)',
+   q:'Dada una fuente de información S de memoria nula que produce n símbolos con probabilidades pᵢ, definir su entropía H(S) y explicar qué interpretaciones tiene.',
+   dates:'22/12/2021 · 18/11/2021 (oral) · 16/09/2021',
+   f:['¿Qué implica que la fuente sea de memoria nula?','¿En qué unidades se mide H(S)?','¿De qué depende el valor de la entropía de una fuente?'],
+   a:[
+    '<b>Memoria nula:</b> emite símbolos de un alfabeto finito con probabilidades fijas <code>p<sub>i</sub></code> e <b>independientes</b> de los símbolos anteriores.',
+    '<b>Fórmula y unidad:</b> <code>H(S) = Σ p<sub>i</sub>·log<sub>2</sub>(1/p<sub>i</sub>) = −Σ p<sub>i</sub>·log<sub>2</sub>(p<sub>i</sub>)</code> en <b>bits/símbolo</b>.',
+    '<b>Interpretaciones:</b> (1) información media por símbolo, (2) incertidumbre/sorpresa media antes de ver el próximo símbolo, (3) cota inferior de longitud media de todo código sin pérdida.',
+    '<b>De qué depende:</b> exclusivamente de la distribución de probabilidades <code>p<sub>i</sub></code>, no de qué símbolos sean.'
+   ]},
+  {id:'b2-max',tag:'2022 · 2021',
+   q:'¿Cuándo es máxima la entropía de una fuente de n símbolos? Dar un ejemplo de una fuente cuya entropía máxima sea 1 bit/símbolo.',
+   dates:'22/12/2021 · 16/09/2021 · 17/02/2022',
+   f:['¿Cuándo vale 0 la entropía?','¿Qué ocurre si cambiás la base del logaritmo?','Dado un archivo de texto, ¿su entropía es única o se la puede modelar con menor entropía?'],
+   a:[
+    '<b>Cotas:</b> <code>0 ≤ H(S) ≤ log<sub>2</sub>(n)</code>.',
+    '<b>Máxima (log<sub>2</sub> n):</b> cuando todos los símbolos son <b>equiprobables</b> (<code>p<sub>i</sub> = 1/n</code>) — <i>trampa: NO "cuando son poco probables"</i>. Mínima (0) si un símbolo tiene <code>p = 1</code>.',
+    '<b>Ejemplo H<sub>max</sub> = 1 bit/símbolo:</b> moneda equilibrada (cara/ceca, p = 1/2) o fuente binaria equiprobable.',
+    '<b>Base del log y archivo de texto:</b> cambiar base solo cambia la unidad (bits/nats/hartleys). En un texto, H <b>no es única</b>: depende del modelo; usar frecuencias reales del idioma o memoria (Markov) baja H.'
+   ]},
+  {id:'b2-cota',tag:'2024 · 2022',
+   q:'Si se codifican los símbolos de una fuente con un código binario sin pérdida, ¿qué relación debe cumplir la longitud media respecto de la entropía?',
+   dates:'20/07/2022 · 11/09/2024',
+   f:['¿En qué caso particular se alcanza la igualdad?','¿Es posible lograr una longitud media menor que la entropía?','¿Para qué sirve considerar extensiones de orden n de una fuente?'],
+   a:[
+    '<b>1er teorema de Shannon:</b> para todo código <b>unívocamente decodificable</b> (cumple Kraft), <code><span class="ov">L</span> = Σ p<sub>i</sub>·l<sub>i</sub> ≥ H(S)</code> (<i>nunca ≤</i>).',
+    '<b>Igualdad:</b> solo en el caso ideal <code>p<sub>i</sub> = 2<sup>−l<sub>i</sub></sup></code> para todo i (eficiencia η = H/<span class="ov">L</span> = 1).',
+    '<b>¿Menor que H?</b> Sin pérdida es <b>imposible</b> para ese modelo (solo cambiando el modelo a uno con memoria o aceptando pérdida).',
+    '<b>Extensiones S<sup>n</sup>:</b> agrupar bloques de n símbolos (<code>H(S<sup>n</sup>) = n·H(S)</code>) permite acercar <code><span class="ov">L</span><sub>n</sub>/n → H(S)</code>.'
+   ]},
+  {id:'b2-canal-ruido',tag:'2021',
+   q:'Explicar mediante Teoría de la Información la relación entre una fuente de datos aleatoria de memoria nula y la posibilidad de transmitir sus símbolos por un canal binario sometido a ruido.',
+   dates:'10/08/2021',
+   f:['¿El ruido impide lograr comunicación confiable o qué es lo que limita realmente?','¿Qué papel opuesto cumplen el codificador de fuente y el codificador de canal?'],
+   a:[
+    '<b>Fuente → compresión:</b> tasa de información <code>R = H(S)/T<sub>s</sub></code> [bits/s]; el codificador de fuente <b>quita redundancia</b> (<code><span class="ov">L</span> ≥ H</code>).',
+    '<b>Canal binario con error p:</b> capacidad <code>C = 1 − H(p)</code> bits/uso (en analógico, <code>C = B·log<sub>2</sub>(1 + S/N)</code>).',
+    '<b>2do teorema de Shannon:</b> si <code>R ≤ C</code>, existe un <b>codificador de canal</b> (agrega <b>redundancia controlada</b>) con probabilidad de error arbitrariamente baja; si <code>R &gt; C</code>, es imposible.',
+    '<b>Conclusión clave:</b> el ruido <b>no impide</b> transmitir confiablemente; solo acota la <b>tasa máxima</b>.'
+   ]}
+ ]
+},
+{
+ id:3,tier:1,name:'Control de congestión y TCP',units:'U4 · U8',
+ dates:'Última · 2024 · 2023 · 2022 · 2021',
+ guide:{label:'Guía Congestión y TCP',href:'congestion-tcp.html'},
+ desc:'El bloque más tomado por Righetti en los últimos años: algoritmos de congestión en TCP, cálculo del RTO, equidad, fórmula de Mathis y RED en routers.',
+ Q:[
+  {id:'b3-congestion',tag:'Última · 2023',
+   q:'Explicar cómo se realiza el control de congestión en TCP.',
+   dates:'Última fecha · 27/07/2023 (oral) · 16/09/2021 (oral)',
+   f:['Describir cada fase y cómo evoluciona la ventana de congestión a lo largo del tiempo (dibujo cualitativo).','¿Qué diferencia la reacción ante ACKs duplicados frente a un vencimiento de timeout?','¿Qué asume TCP cada vez que detecta una pérdida de segmento?','¿Qué distingue las variantes clásicas de recuperación de pérdidas?'],
+   a:[
+    '<b>Idea base:</b> lazo cerrado en los hosts con realimentación implícita (<b>pérdida = congestión</b>) y ventana efectiva <code>min(cwnd, rwnd)</code>.',
+    '<b>Slow Start:</b> arranca en <code>IW</code>, sube +1 MSS por ACK (<b>exponencial</b>, duplica cada RTT) hasta <code>ssthresh</code>.',
+    '<b>Congestion Avoidance (AIMD):</b> desde <code>ssthresh</code> crece lineal (<b>+1 MSS/RTT</b>); ante pérdida baja multiplicativamente (<code>ssthresh = cwnd/2</code>).',
+    '<b>3 ACKs duplicados vs. Timeout:</b> 3 dup ACKs → <b>Fast Retransmit</b>; Tahoe cae a <code>cwnd = 1</code>, <b>Reno (Fast Recovery)</b> queda en <code>ssthresh</code> (diente de sierra). Timeout → señal grave: <code>cwnd = 1 MSS</code> y vuelve a Slow Start.'
+   ]},
+  {id:'b3-rto',tag:'2023 · 2021',
+   q:'¿Cómo calcula y ajusta TCP el timeout de retransmisión (RTO)?',
+   dates:'27/07/2023 (oral) · 16/09/2021 (oral)',
+   f:['¿Qué magnitudes estima TCP y por qué el cálculo debe ser adaptativo?','¿Por qué no alcanza con usar únicamente el promedio del RTT?','¿Qué problema surge al medir el RTT de segmentos retransmitidos y cómo se evita?'],
+   a:[
+    '<b>Por qué adaptativo:</b> en N4 el RTT cambia dinámicamente por rutas y colas (RTO chico → retransmisiones espurias; RTO grande → reacciona tarde).',
+    '<b>Jacobson/Karels (RFC 6298):</b> EWMA de <code>SRTT</code> (α = 1/8) y de su variabilidad <code>RTTVAR</code> (β = 1/4) → <code>RTO = SRTT + 4·RTTVAR</code>.',
+    '<b>Rol de la varianza:</b> si el RTT oscila mucho, el promedio solo queda corto; el término de desviación da el margen de seguridad.',
+    '<b>Karn/Partridge:</b> <b>no tomar muestras de RTT</b> en segmentos retransmitidos (ambigüedad de ACK) + <b>backoff exponencial</b> (duplicar RTO en cada timeout). <i>(Trampa: RTO ≠ TTL de IP).</i>'
+   ]},
+  {id:'b3-equidad',tag:'2021 (×3)',
+   q:'¿Por qué se dice que el control de congestión de TCP tiene un comportamiento "equitativo" cuando varios flujos comparten el mismo enlace o router?',
+   dates:'22/12/2021 · 18/11/2021 (oral) · 10/08/2021',
+   f:['¿Cómo se reparten el enlace varias aplicaciones TCP corriendo desde distintos dispositivos en una misma casa?','¿Cómo se comporta UDP en el mismo escenario?','¿Sigue siendo equitativo TCP si dos flujos tienen RTT muy distintos?'],
+   a:[
+    '<b>Mecanismo (AIMD / Chiu-Jain):</b> todos los flujos crecen linealmente igual y, ante congestión, recortan a la mitad (el que más ocupa cede más en absoluto) → convergen a <code>C/N</code>.',
+    '<b>En el router de casa:</b> es <b>descentralizado desde los hosts</b> (no requiere RED); las pérdidas hacen que todos los TCP bajen su envío.',
+    '<b>UDP:</b> sin control de congestión → no reduce ante pérdidas y <b>acapara/desplaza</b> a TCP (no es equitativo).',
+    '<b>Salvedades:</b> la equidad es por <b>conexión</b> (abrir N conexiones da N veces más) y perjudica a flujos con <b>mayor RTT</b> (Mathis).'
+   ]},
+  {id:'b3-mathis',tag:'2021 (×2)',
+   q:'Mathis et al. propusieron una expresión para la performance estacionaria de TCP Reno: explicar qué relación guarda con la dinámica de un protocolo de ventana deslizante.',
+   dates:'22/12/2021 · 09/02/2021',
+   f:['¿Qué hipótesis asume el modelo para llegar a esa expresión?','¿Qué impacto tiene cada parámetro (MSS, RTT y tasa de pérdidas) sobre el throughput?','¿Qué significa la regla T < W/C en un protocolo de ventana deslizante?'],
+   a:[
+    '<b>Expresión:</b> <code>BW = (MSS · C) / (RTT · √p)</code> con <code>C = √(3/2) ≈ 1,22</code>.',
+    '<b>Hipótesis:</b> TCP Reno estacionario siempre en Congestion Avoidance (sin Slow Start ni timeouts), pérdidas periódicas (1 cada 1/p), RTT constante → <code>cwnd</code> en <b>diente de sierra</b> entre W/2 y W.',
+    '<b>Relación con ventana deslizante (N2):</b> N2 sin errores da <code>W·MSS / RTT</code> (W fija); Mathis tiene igual forma reemplazando W por la ventana promedio <code>3W/4 = C/√p</code>.',
+    '<b>Impacto y T &lt; W/C:</b> sube con MSS, cae con RTT y √p. <code>T &lt; W/C ⇔ W &gt; C·T</code> (BDP): la ventana debe llenar el caño para no frenarse esperando ACKs.'
+   ]},
+  {id:'b3-red',tag:'2024 · 2022 · 2021',
+   q:'Explicar Random Early Detection (RED) y qué parte del mecanismo se puede modelar como un sistema de control de lazo cerrado.',
+   dates:'11/09/2024 · 20/07/2022 · 16/09/2021',
+   f:['Dibujar una topología simple indicando en qué nodos corre RED y qué corre en los extremos que completan el lazo.','¿Qué problema de las colas FIFO tradicionales intenta evitar RED?','¿Qué otros mecanismos de TCP se pueden analizar desde la teoría de control?'],
+   a:[
+    '<b>Qué hace (en routers):</b> estima cola promedio con EWMA (filtro pasabajos que tolera ráfagas cortas); entre <code>MinTh</code> y <code>MaxTh</code> descarta/marca <b>al azar</b> con probabilidad creciente (arriba de <code>MaxTh</code> descarta todo).',
+    '<b>Por qué mejora drop-tail:</b> evita la <b>sincronización global</b> (en tail-drop muchos TCP frenan a la vez y el enlace oscila/se subutiliza) y mantiene colas más cortas.',
+    '<b>Lazo cerrado:</b> Planta = cola del router · Sensor = EWMA de cola · Controlador = probabilidad RED · Actuador = descarte/ECN · <b>Realimentación</b> = los emisores <b>TCP</b> reducen <code>cwnd</code> y bajan la entrada (solo cierra con TCP, no UDP).',
+    '<b>Topología y otros lazos:</b> RED corre en el router cuello de botella y TCP en los hosts; también <b>RTO</b> y <b>control de flujo</b> son lazos cerrados.'
+   ]}
+ ]
+},
+{
+ id:4,tier:1,name:'Seguridad y Criptografía',units:'Unidad 10',
+ dates:'Última · 2021 (×4)',
+ guide:{label:'Guía Seguridad en Redes',href:'seguridad-redes.html'},
+ desc:'Fundamento de la criptografía asimétrica, comparación gráfica y conceptual contra simétrica, firma digital y propiedades básicas de seguridad.',
+ Q:[
+  {id:'b4-fundamento',tag:'Última fecha',
+   q:'¿En qué se basan los algoritmos de criptografía de clave pública / privada?',
+   dates:'Última fecha de Righetti',
+   f:['¿Qué relación matemática existe entre ambas claves y por qué una puede hacerse pública?','¿En qué se diferencia usar la clave pública vs. la privada según el objetivo buscado?','¿Qué costo computacional tienen respecto de los algoritmos simétricos?'],
+   a:[
+    '<b>Base teórica:</b> <b>funciones trampa de un solo sentido</b> (<i>trapdoor one-way</i>): fáciles de computar en un sentido e <b>intratables</b> de invertir sin el secreto (clave privada).',
+    '<b>Problemas difíciles:</b> <b>RSA</b> = factorizar <code>n = p·q</code> (<code>e·d ≡ 1 mod φ(n)</code>); <b>Diffie-Hellman / ECC</b> = logaritmo discreto (y curvas elípticas).',
+    '<b>Asimetría de uso:</b> confidencialidad → cifrar con <b>pública del receptor</b> (solo descifra su privada); firma → operar con <b>privada del emisor</b> (verifica cualquiera con su pública).',
+    '<b>Costo:</b> seguridad <b>computacional</b> (no perfecta de Shannon) y 100–1000× más lenta que criptografía simétrica.'
+   ]},
+  {id:'b4-esquemas',tag:'2021 (×4)',
+   q:'Realizar dos esquemas que evidencien la diferencia entre criptografía de clave simétrica y de clave pública para que A y B envíen información confidencial a C por una red insegura, indicando una ventaja y una desventaja de cada método.',
+   dates:'22/12/2021 · 16/09/2021 · 10/08/2021 · 04/03/2021',
+   f:['¿Cómo crece la cantidad de claves necesarias al sumar usuarios?','¿Cómo se combinan ambos enfoques en protocolos reales de Internet?'],
+   a:[
+    '<b>Esquema simétrico:</b> A cifra con <code>K<sub>AC</sub></code> y B con <code>K<sub>BC</sub></code> (claves <b>distintas</b> acordadas antes por canal seguro; si usaran la misma, B leería a A). Escala en <code>n(n−1)/2</code> claves.',
+    '<b>Esquema clave pública:</b> A y B cifran <b>ambos con K<sub>C</sub><sup>+</sup></b> (pública) y solo C descifra con <code>K<sub>C</sub><sup>−</sup></code>; no pueden leerse entre sí. Escala en <code>n</code> pares.',
+    '<b>Ventaja / desventaja:</b> Simétrica = muy rápida / problema de distribución de claves y sin no repudio. Pública = resuelve distribución y permite firma / lenta y exige <b>PKI/certificados</b> para autenticar la pública (anti-MitM).',
+    '<b>Práctica (híbrido):</b> clave pública para acordar clave de sesión simétrica + simétrica (AES) para cifrar los datos (ej. TLS).'
+   ]},
+  {id:'b4-firma',tag:'Oral clásico',
+   q:'¿Cómo se implementa una firma digital (mecanismo de no repudio) usando clave pública y funciones de hash?',
+   dates:'Repregunta habitual en oral de Righetti',
+   f:['¿Qué propiedades de seguridad garantiza una firma digital y cuál no garantiza?','¿Cómo sabe el receptor que una clave pública pertenece realmente a quien dice ser?'],
+   a:[
+    '<b>Firmar (A):</b> calcula hash <code>h = H(m)</code> (ej. SHA-256) y lo cifra con su <b>privada</b> <code>s = E(K<sub>A</sub><sup>−</sup>, h)</code>; envía <code>(m, s)</code>. (Se firma el hash porque RSA es lento).',
+    '<b>Verificar (B o tercero):</b> descifra <code>s</code> con <code>K<sub>A</sub><sup>+</sup></code> y compara contra <code>H(m)</code> recalculado.',
+    '<b>Qué garantiza y qué NO:</b> da <b>integridad + autenticación + no repudio</b> (solo A tiene K<sub>A</sub><sup>−</sup>; un MAC simétrico no da no repudio). <b>NO da confidencialidad</b> (m viaja en claro).',
+    '<b>Confianza en la pública:</b> certificado <b>X.509</b> firmado por una <b>CA</b> (PKI) vinculando identidad ↔ clave pública.'
+   ]},
+  {id:'b4-propiedades',tag:'2021',
+   q:'Explicar la diferencia entre confidencialidad, integridad, autenticación y no repudio en el contexto de seguridad en redes.',
+   dates:'10/06/2021',
+   f:['¿Qué diferencia hay entre una función de hash común y un código de autenticación de mensaje (MAC)?','¿En qué capa del modelo actúa cada mecanismo real de seguridad (TLS, IPsec, PGP, WPA)?'],
+   a:[
+    '<b>4 propiedades (+ disponibilidad = tríada CIA):</b> <b>Confidencialidad</b> = solo autorizados leen (cifrado); <b>Integridad</b> = detectar alteraciones; <b>Autenticación</b> = verificar identidad/origen; <b>No repudio</b> = no poder negar el envío (solo firma con clave privada).',
+    '<b>Hash vs. MAC:</b> un hash solo (SHA-256) puede ser recalculado por un atacante activo; un <b>MAC/HMAC</b> incorpora una clave secreta compartida (integridad + autenticación).',
+    '<b>Seguridad por capa:</b> WPA2/3 en N2 (un salto), <b>IPsec</b> en N3 (host/VPN), <b>TLS</b> sobre N4 (proceso a proceso), <b>PGP/S-MIME</b> en N7 (mensaje E2E).'
+   ]}
+ ]
+},
+{
+ id:5,tier:1,name:'Escenarios integradores hogareños',units:'U3 · U5 · U8 · U9',
+ dates:'2024 · 2021',
+ guide:{label:'Guía 802.11 Wi-Fi',href:'csmaca-wifi.html'},
+ desc:'El formato estrella reciente de Righetti en escrito: una situación real de conexión hogareña donde tenés que cruzar física, Wi-Fi, RTT, TCP y aplicación.',
+ Q:[
+  {id:'b5-ftp',tag:'2024 · 2021',
+   q:'Tenés un servicio hogareño de fibra/coaxial ("hasta X megas") con un router Wi-Fi de alta tasa teórica, varias personas conectadas en la casa/vecinos y bajás un archivo muy grande por FTP desde EE.UU.: ¿qué factores explican que la descarga sea mucho más lenta de lo contratado?',
+   dates:'26/07/2024 (Righetti) · 18/11/2021 (Castro–Righetti)',
+   f:['¿Qué diferencias de unidades y de marketing suelen confundir al usuario?','¿Qué factores degradan el tramo Wi-Fi (medio compartido, distancia, interferencias)?','¿Cómo impactan el RTT a EE.UU., las pérdidas y el tamaño de ventana en TCP?','¿Qué sucede con la descarga si otro dispositivo satura el enlace de subida?'],
+   a:[
+    '<b>Regla general:</b> el throughput E2E es el <b>mínimo</b> de todos los tramos, acotado además por TCP.',
+    '<b>Marketing y acceso:</b> "Mbps" son <b>bits/s</b> (÷8 para MB/s), <b>"hasta"</b> no garantiza tasa, acceso compartido con vecinos (HFC/GPON) y <b>asimétrico</b>.',
+    '<b>Tramo Wi-Fi:</b> tasa anunciada es PHY ideal (antenas/MIMO); en la práctica es <b>half-duplex</b> con CSMA/CA (~50% útil dividido entre 5 usuarios), interferencia vecina (2,4 GHz) y atenuación lejos/jardín (<i>anomalía 802.11</i> frena a todos).',
+    '<b>TCP y upstream:</b> RTT a EE.UU. (~150–200 ms) limita por <code>W/RTT</code> y <b>Mathis</b>; una sola conexión FTP reparte ancho por <b>equidad</b>; si se satura la <b>subida</b>, se encolan los <b>ACKs</b> (bufferbloat) y cae la descarga.'
+   ]},
+  {id:'b5-netflix',tag:'2024',
+   q:'En ese mismo escenario hogareño, ¿por qué al entrar a Netflix percibís una performance mucho mejor aunque, igual que FTP, también corre sobre TCP?',
+   dates:'26/07/2024 (Righetti)',
+   f:['¿Qué cambia respecto de la distancia/ubicación del servidor y cómo afecta a TCP?','¿Qué diferencias de comportamiento tiene una aplicación de streaming frente a una descarga FTP?'],
+   a:[
+    '<b>CDN local (Open Connect):</b> servidores alojados dentro del ISP o muy cerca → <b>RTT de pocos ms</b> (vs. ~150–200 ms a EE.UU.), haciendo que TCP alcance tasas mucho mayores (<code>BW ∝ 1/RTT</code>).',
+    '<b>Streaming adaptativo (DASH) + buffer:</b> precarga video y baja/sube calidad automáticamente según la red disponible.',
+    '<b>Percepción vs. tasa pico:</b> solo requiere ~5–25 Mbps; que se vea fluido depende de <b>no vaciar el buffer</b>, no de llenar los 100 Mbps.'
+   ]}
+ ]
+},
+{
+ id:6,tier:1,name:'Preguntas abiertas y de criterio',units:'Integradoras',
+ dates:'Última fecha · 2023 · 2020',
+ guide:null,
+ desc:'Marca registrada de Righetti para cerrar un final: no tienen respuesta única de memoria, sino que evalúan tu criterio técnico conectando toda la materia.',
+ Q:[
+  {id:'b6-10anios',tag:'Última fecha',
+   q:'¿Cómo ves a Internet dentro de 10 años?',
+   dates:'Última fecha de Righetti',
+   f:['¿Qué límites físicos o arquitectónicos actuales creés que seguirán condicionando las redes?','¿En qué capas o protocolos ves los mayores cambios y qué partes creés que van a permanecer casi intactas?','¿Cómo vinculás tu pronóstico con latencia, congestión, acceso inalámbrico, direccionamiento y seguridad?'],
+   a:[
+    '<b>Qué NO cambia (física y arquitectura):</b> cota de propagación (<code>≈ 2/3 c</code> en fibra), límites de Shannon (B y S/N) y el reloj de arena con IP en el medio.',
+    '<b>Transporte y apps:</b> consolidación de <b>QUIC / HTTP/3</b> sobre UDP (cifrado en espacio de usuario contra la osificación) y controles de congestión modernos (ej. BBR basados en BW/RTT).',
+    '<b>Acceso y borde:</b> adopción plena de <b>IPv6</b>, redes inalámbricas más densas (Wi-Fi 6/7, 5G/6G), constelaciones <b>LEO</b> (bajan T<sub>prop</sub> vs. GEO) y contenido aún más cerca en <b>CDNs/edge</b>.',
+    '<b>Seguridad:</b> cifrado ubicuo por defecto y migración hacia criptografía <b>post-cuántica</b> (reemplazando RSA/ECC) frente a mayor escala IoT/DDoS.'
+   ]},
+  {id:'b6-llevas',tag:'2023 oral',
+   q:'¿Qué te llevás de la materia?',
+   dates:'27/07/2023 (oral)',
+   f:['Si tuvieras que elegir dos o tres ideas estructurales que atraviesan todas las capas, ¿cuáles elegís y cómo se conectan?'],
+   a:[
+    '<b>Elegir 2–3 ejes profundos</b> (no recitar el índice):',
+    '<b>Límites de Shannon:</b> compresión (<code><span class="ov">L</span> ≥ H</code>) y capacidad (<code>C = B·log<sub>2</sub>(1+S/N)</code>) marcan los techos físicos; todo lo demás es ingeniería para acercarse.',
+    '<b>Principio end-to-end y reloj de arena:</b> núcleo IP simple y sin estado (<i>best-effort</i>); inteligencia, confiabilidad y congestión en los extremos.',
+    '<b>Multiplexación estadística vs. reserva</b> (eficiencia vs. garantías) y <b>TCP como sistema de control distribuido</b> que logra equidad y estabilidad sin coordinador central.'
+   ]},
+  {id:'b6-tcp-vivo',tag:'Oral 2020+',
+   q:'¿Por qué, si hay tanta investigación y protocolos alternativos en capa 4, seguimos usando TCP?',
+   dates:'Oral mesa conjunta',
+   f:['¿Qué barreras prácticas frenan el reemplazo de protocolos centrales en Internet?','¿Cómo evolucionó el transporte en los últimos años para sortear esas barreras?'],
+   a:[
+    '<b>Osificación de Internet:</b> <i>middleboxes</i> (NATs, firewalls, balanceadores) solo dejan pasar TCP y UDP; protocolos nuevos directo sobre IP (SCTP, DCCP) quedan bloqueados.',
+    '<b>Inercia del despliegue:</b> TCP vive en el <b>kernel</b> de miles de millones de dispositivos y requiere soporte en ambos extremos.',
+    '<b>Extensible y "suficientemente bueno":</b> opciones en header (MSS, Window Scale, SACK) y nuevos algoritmos de congestión (Reno → CUBIC → BBR) desplegables solo en el emisor.',
+    '<b>Salida moderna:</b> innovar <b>sobre UDP</b> y cifrado en espacio de usuario → <b>QUIC</b> (HTTP/3).'
+   ]}
+ ]
+},
+{
+ id:7,tier:2,name:'Delay, RTT y Enlace (LAN / Wi-Fi)',units:'U4 · U5',
+ dates:'2024 · 2022 · 2021',
+ guide:{label:'Dominios y VLANs',href:'dominios-y-vlans.html'},
+ desc:'Bloque muy frecuente tanto en orales de 10 minutos como en escritos compartidos: retardos, Ethernet vs. Wi-Fi, dominios de colisión/broadcast y multiplexación.',
+ Q:[
+  {id:'b7-delay',tag:'2021 (×3)',
+   q:'Explicar la relación entre Delay y RTT, enumerar los componentes del retardo y realizar un diagrama de topología genérica ubicando dónde ocurre cada uno.',
+   dates:'22/12/2021 · 16/09/2021 · 10/08/2021',
+   f:['¿Cuál es la velocidad de propagación en un medio guiado (cobre/fibra)?','¿Se puede mejorar el tiempo de propagación?','¿Qué componentes suelen ser despreciables y en qué escenarios domina cada uno?','Dar un ejemplo donde el RTT no sea simplemente el doble del delay de ida.'],
+   a:[
+    '<b>4 componentes por salto:</b> <code>T<sub>tx</sub> = tamaño/BW</code> (interfaz salida), <code>T<sub>prop</sub> = d/v<sub>prop</sub></code> (en el enlace), <code>T<sub>cola</sub></code> (buffer del router, variable → jitter), <code>T<sub>proc</sub></code> (router, casi siempre despreciable).',
+    '<b>Delay vs. RTT:</b> <code>RTT = Delay<sub>ida</sub> + Delay<sub>vuelta</sub></code>; es asimétrico si cambian rutas, el acceso es asimétrico (ADSL/fibra) o datos grandes vs. ACK chico.',
+    '<b>Trampa mortal de Righetti:</b> <code>v<sub>prop</sub></code> en cobre/fibra <b>NO es c</b>, es <b>≈ 2/3 c ≈ 2×10<sup>8</sup> m/s</b> (subir Mbps no baja T<sub>prop</sub>).',
+    '<b>Mejorar T<sub>prop</sub>:</b> no se supera la física, solo acortando distancia/ruta (CDNs, cachés, satélites LEO vs. GEO, microondas por aire).'
+   ]},
+  {id:'b7-csma',tag:'2021 (×3)',
+   q:'Explicar las diferencias fundamentales entre CSMA/CD y CSMA/CA y dar ejemplos de tecnologías actuales que los implementan.',
+   dates:'22/12/2021 · 16/09/2021 (oral) · 10/08/2021',
+   f:['¿A qué capa del modelo TCP/IP pertenecen?','¿Cómo puede un dispositivo interconectar dos nodos que usan uno y otro mecanismo?','¿Por qué en inalámbrico no se pueden detectar colisiones mientras se transmite?'],
+   a:[
+    '<b>Capa y tecnologías:</b> subcapa <b>MAC</b> (acceso a red / enlace). <b>CD</b> = Ethernet 802.3 half-duplex (hoy con switches full-duplex casi sin colisiones); <b>CA</b> = Wi-Fi 802.11 y Zigbee.',
+    '<b>Por qué CA no detecta colisiones:</b> radio half-duplex (la señal propia tapa al resto) y la colisión ocurre <b>en el receptor</b> (nodo oculto).',
+    '<b>Contraste clave:</b> CD escucha al transmitir, corta + <i>jam</i> + backoff exponencial, trama mín. 64 B (2·T<sub>prop</sub>), <b>sin ACK MAC</b>. CA evita con DIFS + backoff congelable, sensado físico + virtual (NAV), RTS/CTS opcional y <b>ACK obligatorio</b> tras SIFS.',
+    '<b>Interconexión:</b> un <b>Access Point</b> (bridge L2 traductor 802.11 ↔ 802.3) o un router L3.'
+   ]},
+  {id:'b7-nodos',tag:'2020–2024',
+   q:'Describir los problemas del nodo oculto y del nodo expuesto en Wi-Fi (802.11).',
+   dates:'Mesas 2020–2024',
+   f:['Dibujar ambos escenarios y explicar qué consecuencia tiene cada uno.','¿Cómo funcionan la detección de portadora virtual (NAV) y el intercambio RTS/CTS?','¿Qué rol cumplen los distintos espacios entre tramas y el backoff congelable?'],
+   a:[
+    '<b>Nodo oculto (A → B ← C):</b> A y C no se oyen pero ambos llegan a B → falso "libre" → <b>colisión en B</b> (pérdidas y retransmisiones).',
+    '<b>Nodo expuesto (A ← B  C → D):</b> B transmite a A; C oye a B (sin interferir en A) → falso "ocupado" → <b>se abstiene y desperdicia capacidad</b> (pierde reuso espacial).',
+    '<b>RTS/CTS + NAV:</b> A manda RTS, B responde CTS que C <b>sí escucha</b> → campo <i>Duration</i> carga el <b>NAV</b> (carrier sense virtual) y reserva el medio frente a ocultos.',
+    '<b>Espacios y backoff:</b> <code>SIFS &lt; PIFS &lt; DIFS</code> (ACK y CTS tienen prioridad absoluta en SIFS); si el canal se ocupa, el contador de backoff se <b>congela</b> y se retoma luego.'
+   ]},
+  {id:'b7-dominios',tag:'2024 · 2022 · 2021',
+   q:'Explicar la diferencia entre dominio de broadcast y dominio de colisión en una LAN, qué dispositivos los separan, y cómo actúa VLAN en capa 2 y capa 3.',
+   dates:'11/09/2024 · 17/02/2022 · 04/03/2021',
+   f:['Comparar el comportamiento de un hub, un bridge/switch y un router frente a ambos dominios.','¿Cómo se comunican dos hosts ubicados en distintas VLANs?'],
+   a:[
+    '<b>Definiciones:</b> dominio de <b>colisión</b> (L1) = interfaces que colisionan si hablan juntas; dominio de <b>broadcast</b> (L2) = interfaces que reciben <code>FF:FF:FF:FF:FF:FF</code> (ARP/DHCP).',
+    '<b>Dispositivos:</b> Hub (L1) no separa ninguno; Bridge/Switch (L2) separa <b>colisión</b> (1 por puerto; en full-duplex no hay) pero <b>NO broadcast</b> (salvo VLANs); Router (L3) separa <b>ambos</b>.',
+    '<b>VLAN en L2 (802.1Q):</b> divide lógicamente switches en dominios de broadcast aislados sin recablear; en enlaces <i>trunk</i> agrega tag de 4 B con VLAN ID (12 bits).',
+    '<b>VLAN en L3:</b> cada VLAN corresponde a una <b>subred IP distinta</b> → comunicar dos VLANs requiere <b>router</b> (<i>router-on-a-stick</i>) o switch L3.'
+   ]},
+  {id:'b7-mux',tag:'2024',
+   q:'Explicar TDM, FDM y contención estadística, analizar su escalabilidad y por qué resulta clave en las LANs.',
+   dates:'11/09/2024',
+   f:['¿Por qué las técnicas de asignación estática desperdician recursos ante tráfico de datos en ráfagas?','¿Qué problemas aparecen al pasar a multiplexación estadística?'],
+   a:[
+    '<b>FDM</b> (bandas de frecuencia) y <b>TDM síncrona</b> (slots fijos cíclicos): asignación <b>estática</b> → desperdician capacidad en silencios, exigen conocer los flujos y <b>escalan mal</b> con tráfico en ráfagas (<i>bursty</i>).',
+    '<b>Contención / multiplexación estadística:</b> el medio se asigna <b>bajo demanda</b>; quien transmite usa toda la capacidad (ganancia estadística).',
+    '<b>En las LANs:</b> muchos hosts con tráfico en ráfagas pueden sumarse sin reservar ni reconfigurar nada (colas en switches o MAC aleatoria).',
+    '<b>Costo:</b> retardo variable, posibles colisiones/descartes y necesidad de control de congestión.'
+   ]}
+ ]
+},
+{
+ id:8,tier:2,name:'Nivel de Red: Ruteo e IP',units:'U6 · U7',
+ dates:'2021 (orales ×2)',
+ guide:{label:'Modelo OSI · Capa 3',href:'modelo-osi.html#capa-3'},
+ desc:'Las tres preguntas de capa 3 que Righetti repitió específicamente en sus orales recientes: RIP vs. OSPF, inundación confiable y fragmentación IP.',
+ Q:[
+  {id:'b8-rip-ospf',tag:'2021 oral (×2)',
+   q:'Explicar las diferencias fundamentales entre los algoritmos de ruteo interno de nivel 3: Distance-Vector (RIP) vs. Link-State (OSPF).',
+   dates:'18/11/2021 (oral) · 16/09/2021 (oral)',
+   f:['¿Cuál de los dos sufre el problema del conteo a infinito y cómo se intenta mitigar?','¿Se pueden usar como protocolos de ruteo externo entre sistemas autónomos?','¿Cómo logra escalar OSPF dentro de un sistema autónomo grande?'],
+   a:[
+    '<b>DV (RIP):</b> visión local ("rumores"), manda su <b>vector completo solo a vecinos</b>, <b>Bellman-Ford distribuido</b>, métrica en saltos (16 = ∞), liviano pero lento y con <b>conteo a infinito</b> (parches: ∞=16, <i>split horizon</i>, <i>poison reverse</i>, <i>triggered updates</i>).',
+    '<b>LS (OSPF):</b> visión global, inunda <b>LSPs a todos</b>, cada nodo corre <b>Dijkstra</b> sobre la misma LSDB (cálculo centralizado/paralelo), converge rápido, sin conteo a infinito, más CPU/RAM.',
+    '<b>Escalabilidad OSPF:</b> jerarquía en <b>áreas</b> conectadas al backbone (<b>área 0</b>) vía ABRs que resumen rutas.',
+    '<b>Por qué NO como EGP:</b> entre ASes rigen <b>políticas comerciales</b> (no camino más corto), no se expone topología interna y LS no escala a toda Internet → se usa <b>BGP</b> (<i>path-vector</i>).'
+   ]},
+  {id:'b8-inundacion',tag:'2021 oral',
+   q:'En los algoritmos Link-State, y en especial en OSPF, se dice que se realiza una "inundación confiable". Explicar este concepto.',
+   dates:'16/09/2021 (oral)',
+   f:['¿Qué mecanismo concreto hace que la inundación sea confiable?','¿Qué papel cumplen el número de secuencia y el tiempo de vida en los mensajes de estado de enlace?'],
+   a:[
+    '<b>Cómo inunda:</b> cada LSP lleva ID del emisor, vecinos + costos, <b>número de secuencia</b> y edad/TTL; si llega uno más nuevo, el router lo guarda y reenvía por todas las interfaces salvo la de entrada.',
+    '<b>Trampa clave Righetti:</b> es <b>confiable</b> porque cada LSP se confirma con <b>ACK explícito</b> entre vecinos (y se retransmite si no llega ACK), <b>NO por el TTL</b>.',
+    '<b>SEQNO y edad/TTL:</b> el número de secuencia distingue LSPs nuevos de viejos; la edad/TTL purga información obsoleta.',
+    '<b>Resultado:</b> todos convergen a la misma LSDB consistente → Dijkstra sin ciclos persistentes.'
+   ]},
+  {id:'b8-frag',tag:'2021 oral (×2)',
+   q:'¿Por qué decimos que IP fragmenta? Explicar cómo funciona la fragmentación.',
+   dates:'18/11/2021 (oral) · 16/09/2021 (oral)',
+   f:['¿Qué relación tiene con la MTU de los enlaces y con el MSS de TCP?','¿Quién fragmenta y quién reensambla los fragmentos?','¿Qué ocurre si un datagrama excede la MTU y tiene activado el bit DF?'],
+   a:[
+    '<b>Por qué:</b> IP une redes heterogéneas con distintas <b>MTU</b> (Ethernet 1500 B, etc.); si un datagrama supera la MTU de salida, el <b>router lo parte</b> en fragmentos con header IP propio.',
+    '<b>Campos del header:</b> <i>Identification</i> (igual en todos), flags <b>MF</b> y <b>DF</b>, <i>Fragment Offset</i> en unidades de <b>8 bytes</b>.',
+    '<b>Reensamblado:</b> solo en el <b>host destino</b> (perder 1 fragmento tira todo el paquete). En IPv6 los routers ya no fragmentan.',
+    '<b>DF = 1 y MSS:</b> si excede MTU con DF=1, el router descarta y manda <b>ICMP Destination Unreachable código 4</b> (<i>Fragmentation needed and DF set</i> → Path MTU Discovery). TCP usa <code>MSS = MTU − 40 B</code> para evitarla.'
+   ]}
+ ]
+},
+{
+ id:9,tier:2,name:'TCP: conexión, cierre y flujo',units:'Unidad 8',
+ dates:'2021 (×2)',
+ guide:{label:'Modelo OSI · Capa 4',href:'modelo-osi.html#capa-4'},
+ desc:'Complemento directo del bloque de congestión: apertura y cierre de conexión, problema de los dos ejércitos y diferencia entre control de flujo y congestión.',
+ Q:[
+  {id:'b9-estados',tag:'2021',
+   q:'Describir mediante un diagrama de secuencia el establecimiento y el cierre de una conexión TCP entre cliente y servidor, indicando los estados de la máquina de estados.',
+   dates:'25/02/2021',
+   f:['¿Por qué hacen falta 3 mensajes para abrir y 4 para cerrar?','¿Por qué existe un estado de espera antes de cerrar definitivamente del lado que cierra primero?','¿Qué vulnerabilidad clásica afecta al establecimiento y cómo puede defenderse el servidor por sí solo?'],
+   a:[
+    '<b>Apertura (3-way handshake):</b> <code>SYN(x) → SYN+ACK(y, x+1) → ACK(y+1)</code>. Estados: <code>CLOSED → SYN_SENT → ESTABLISHED</code> y <code>LISTEN → SYN_RCVD → ESTABLISHED</code>. Requiere 3 pasos para confirmar ambos <b>ISN</b> aleatorios y evitar SYNs viejos duplicados.',
+    '<b>Cierre (4 pasos, half-close):</b> cada sentido cierra aparte con <code>FIN</code> + <code>ACK</code>. Activo: <code>FIN_WAIT_1 → FIN_WAIT_2 → TIME_WAIT → CLOSED</code>; Pasivo: <code>CLOSE_WAIT → LAST_ACK → CLOSED</code>.',
+    '<b>TIME_WAIT (2·MSL):</b> (1) reenviar el último ACK si se pierde y vuelve el FIN; (2) dejar morir segmentos viejos antes de reusar la 4-tupla.',
+    '<b>SYN flood y defensa:</b> llenar la cola de <code>SYN_RCVD</code> con SYNs falsos (DoS) → defensa en el host: <b>SYN cookies</b> (sin guardar estado; codifica hash secreto en el ISN del SYN+ACK y crea el TCB recién al recibir el ACK válido).'
+   ]},
+  {id:'b9-ejercitos',tag:'2021',
+   q:'En la liberación de una conexión TCP, ¿cómo se "resuelve" el problema de los dos ejércitos?',
+   dates:'04/03/2021',
+   f:['¿Tiene solución teórica exacta sobre un canal no confiable?','¿Qué compromiso práctico adopta TCP para acotar el problema?'],
+   a:[
+    '<b>Imposibilidad teórica:</b> sobre un canal no confiable <b>no existe protocolo finito</b> que garantice conocimiento común de que ambos saben que el otro cerró (el último mensaje siempre puede perderse).',
+    '<b>Compromiso de TCP:</b> <b>no lo resuelve</b>; lo evita en la práctica con cierre independiente por sentido (<i>half-close</i>) + <b>timers</b> (retransmisiones limitadas del FIN y cierre por timeout) + <code>TIME_WAIT</code> de <code>2·MSL</code>.'
+   ]},
+  {id:'b9-flujo',tag:'2021 oral',
+   q:'Explicar cómo hace TCP el control de flujo y en qué se diferencia del control de congestión.',
+   dates:'25/02/2021 (oral)',
+   f:['¿Qué recurso protege cada mecanismo y cómo interactúan las dos ventanas?','¿Qué limitación aparece con el campo de ventana estándar en enlaces rápidos con alto RTT y cómo se extiende?'],
+   a:[
+    '<b>Flujo ≠ congestión:</b> control de <b>flujo</b> protege el <b>buffer del receptor</b> (<code>rwnd / AdvertisedWindow</code>); control de <b>congestión</b> protege <b>la red/routers</b> (<code>cwnd</code>).',
+    '<b>Interacción:</b> el emisor limita los datos sin confirmar a <code>min(cwnd, rwnd)</code>.',
+    '<b>Detalles de flujo:</b> si <code>rwnd = 0</code> usa sondas periódicas (<i>persist timer</i>); evita <i>silly window syndrome</i> con Nagle/Clark.',
+    '<b>Límite de 16 bits:</b> ventana estándar máx. <b>64 KB</b> (ahoga enlaces de alto BDP) → se extiende hasta 1 GB con opción <b>Window Scale</b> negociada en el SYN.'
+   ]}
+ ]
+},
+{
+ id:10,tier:2,name:'Arquitectura TCP/IP vs. OSI y DNS',units:'U1 · U9',
+ dates:'2022 · 2021',
+ guide:{label:'Modelo OSI interactivo',href:'modelo-osi.html'},
+ desc:'Clásicos de arranque o cierre en mesas conjuntas: arquitectura en capas y funcionamiento global de DNS.',
+ Q:[
+  {id:'b10-modelos',tag:'2022 · 2021',
+   q:'Enumerar y describir brevemente las capas del modelo TCP/IP mencionando al menos un protocolo o tecnología por capa, y compararlo conceptualmente con el modelo OSI.',
+   dates:'20/07/2022 · 18/11/2021 · 17/02/2022',
+   f:['¿Qué capas son salto a salto y cuáles extremo a extremo?','¿Hasta qué capa implementa cada dispositivo (hub, switch, router, host)?','¿Por qué históricamente se impuso TCP/IP frente a OSI?'],
+   a:[
+    '<b>TCP/IP (4 capas):</b> <b>Acceso a red</b> (Ethernet, Wi-Fi, PPP) · <b>Internet</b> (IP, ICMP, OSPF, BGP) · <b>Transporte</b> (TCP, UDP, QUIC) · <b>Aplicación</b> (HTTP, DNS, SMTP, SSH).',
+    '<b>Alcance y dispositivos:</b> N1–N3 son <b>node-to-node</b> (hub N1, switch N2, router N3); N4–N7 son <b>end-to-end</b> (solo hosts).',
+    '<b>TCP/IP vs. OSI (7 capas):</b> OSI agrega Sesión y Presentación y separa Física/Enlace; OSI fue <i>de jure</i> (comité antes que código, distingue servicio/interfaz/protocolo), TCP/IP <i>de facto</i> (protocolos primero, <b>reloj de arena</b> con IP en la cintura).',
+    '<b>Conexión:</b> OSI admitía CV/datagrama en red y solo conexión en transporte; TCP/IP al revés (IP sin conexión; TCP y UDP en transporte).'
+   ]},
+  {id:'b10-dns',tag:'2022 · 2021',
+   q:'Explicar sintéticamente la organización del espacio de nombres en DNS y describir sus dos mecanismos principales de consulta.',
+   dates:'20/07/2022 · 10/06/2021',
+   f:['¿Qué mecanismos de arquitectura permiten que escale como base de datos distribuida mundial?','¿En qué se diferencian las consultas recursivas de las iterativas?','¿Por qué DNS usa habitualmente UDP y en qué casos recurre a TCP?'],
+   a:[
+    '<b>Espacio de nombres:</b> árbol jerárquico (raíz <code>.</code> → TLDs <code>.com/.ar</code> → <code>uba.ar</code> → <code>dc.uba.ar</code>) dividido en <b>zonas</b> delegadas (registros NS) con servidores autoritativos y 13 nombres raíz replicados por <b>anycast</b>.',
+    '<b>Consultas:</b> <b>recursiva</b> (host → resolver local: "traeme la respuesta final") vs. <b>iterativa</b> (resolver → raíz → TLD → autoritativo: "preguntale a este NS").',
+    '<b>Escalabilidad:</b> jerarquía + delegación + replicación/anycast + <b>caché agresivo con TTL</b> + consistencia eventual.',
+    '<b>UDP vs. TCP:</b> <b>UDP</b> (puerto 53) para consultas chicas (1 RTT, sin handshake ni estado); <b>TCP</b> para transferencias de zona y respuestas grandes/truncadas.'
+   ]}
+ ]
+}
+];
+
+const $=id=>document.getElementById(id);
+const STORAGE_KEY='righetti-estudiado';
+let st={};
+try{st=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(st))}catch(e){}};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stripHtml=s=>s.replace(/<[^>]+>/g,'');
+
+let cur=1,filter='all',q='',oralPool='pend1',oralItem=null;
+
+const allQuestions=()=>B.flatMap(b=>b.Q.map(item=>({b,item})));
+const doneCount=b=>b.Q.filter(x=>st[x.id]).length;
+const matchesQuery=(b,item)=>!q||norm(`${b.name} ${b.units} ${item.q} ${item.dates} ${item.f.join(' ')} ${stripHtml(item.a.join(' '))}`).includes(q);
+const matchesFilter=(b,item)=>{
+ if(filter==='t1'&&b.tier!==1)return false;
+ if(filter==='pend'&&st[item.id])return false;
+ return matchesQuery(b,item);
+};
+const visibleBlocks=()=>B.filter(b=>filter!=='t1'||b.tier===1);
+const blockHits=b=>b.Q.filter(item=>matchesFilter(b,item));
+
+function renderQuestion(b,item,showBlock){
+ const checked=!!st[item.id];
+ return `<details class="tp${checked?' done':''}">
+  <summary>
+   <input type="checkbox" class="ck" data-k="${item.id}" ${checked?'checked':''} aria-label="Dominada: ${esc(item.q)}">
+   <span class="ttl">${esc(item.q)}</span>
+   <span class="q">${esc(item.tag)}</span>
+  </summary>
+  ${showBlock?`<div class="lay">Bloque ${String(b.id).padStart(2,'0')} · ${esc(b.name)} (Nivel ${b.tier})</div>`:''}
+  <div class="sub-lbl">Repreguntas y variantes posibles</div>
+  <ul>${item.f.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <div class="dates">Apareció en: ${esc(item.dates)}</div>
+  <details class="ans">
+   <summary>Cómo responder (punteo oculto)<span>abrir después de contestar</span></summary>
+   <ul>${item.a.map(x=>`<li>${x}</li>`).join('')}</ul>
+  </details>
+ </details>`;
+}
+
+function renderStack(){
+ const list=visibleBlocks();
+ let h='',lastTier=0;
+ for(const b of list){
+  if(b.tier!==lastTier){
+   h+=`<div class="grp${b.tier===1?' t1':''}">${b.tier===1?'Nivel 1 · Núcleo duro':'Nivel 2 · Oral / Escrito frecuente'}</div>`;
+   lastTier=b.tier;
+  }
+  const d=doneCount(b),tot=b.Q.length,hits=blockHits(b).length;
+  const tint=b.tier===1?14:8;
+  const isSearchMode=!!q||filter==='pend';
+  const dim=(q||filter==='pend')&&!hits;
+  h+=`<button class="slab${b.tier===1?' tier1':''}${dim?' dim':''}" style="--t:${tint}%" data-b="${b.id}" aria-current="${b.id===cur&&!q}">
+   <span class="k">${String(b.id).padStart(2,'0')}</span>
+   <span><span class="nm">${esc(b.name)}</span><br><span class="pd">${esc(b.units)} · ${tot} preg.</span></span>
+   <span class="mt">${isSearchMode?`<span class="hit">${hits}</span>`:`${d}/${tot}<i><b style="width:${tot?d/tot*100:0}%"></b></i>`}</span>
+  </button>`;
+ }
+ $('stack').innerHTML=h;
+}
+
+function renderSheet(){
+ if(q){
+  const rows=visibleBlocks().flatMap(b=>blockHits(b).map(item=>renderQuestion(b,item,true)));
+  $('sheet').innerHTML=`<div class="sh-hd"><h3>${rows.length} ${rows.length===1?'pregunta':'preguntas'} para “${esc($('q').value.trim())}”</h3></div><div class="sh-bd">${rows.join('')||'<p class="empty">Ninguna pregunta coincide con ese término. Probá con “Shannon”, “TCP”, “Mathis” o “OSPF”.</p>'}</div>`;
+  return;
+ }
+ const b=B.find(x=>x.id===cur)||visibleBlocks()[0];
+ if(!b)return;
+ cur=b.id;
+ const items=blockHits(b);
+ const d=doneCount(b),tot=b.Q.length;
+ const guideHtml=b.guide?`<a href="${b.guide.href}">${esc(b.guide.label)} →</a>`:'Criterio e integración';
+ $('sheet').innerHTML=`
+  <div class="sh-hd">
+   <div class="row">
+    <span class="big${b.tier===1?' t1':''}">${String(b.id).padStart(2,'0')}</span>
+    <h2 style="margin:0">${esc(b.name)}</h2>
+    <span class="badge${b.tier===1?' t1':''}">${b.tier===1?'Nivel 1 · Experto':'Nivel 2 · Alta prob.'}</span>
+   </div>
+   <dl class="spec" style="margin:0">
+    <div><dt>Unidades</dt><dd>${esc(b.units)}</dd></div>
+    <div><dt>Fechas recientes</dt><dd>${esc(b.dates)}</dd></div>
+    <div><dt>Progreso</dt><dd id="specProg">${d} de ${tot} dominadas</dd></div>
+    <div><dt>Guía relacionada</dt><dd>${guideHtml}</dd></div>
+   </dl>
+  </div>
+  <div class="sh-bd">
+   <p class="fn">${esc(b.desc)}</p>
+   <div class="list-hd">
+    <h3 id="listTitle">Preguntas (${d} de ${tot} dominadas)</h3>
+    <small>Tocá una pregunta para repreguntas y punteo oculto</small>
+   </div>
+   ${items.length?items.map(item=>renderQuestion(b,item,false)).join(''):'<p class="empty">Ya marcaste todas las preguntas de este bloque como dominadas.</p>'}
+  </div>`;
+}
+
+function renderProg(){
+ const all=allQuestions();
+ const tot=all.length;
+ const d=all.filter(x=>st[x.item.id]).length;
+ $('pt').textContent=`${d} de ${tot} preguntas`;
+ $('pb').style.width=(tot?d/tot*100:0)+'%';
+}
+
+function getOralCandidates(){
+ const all=allQuestions();
+ if(oralPool==='pend1')return all.filter(x=>x.b.tier===1&&!st[x.item.id]);
+ if(oralPool==='pend')return all.filter(x=>!st[x.item.id]);
+ return all;
+}
+
+function pickOral(avoidId){
+ const pool=getOralCandidates();
+ if(!pool.length){
+  oralItem=null;
+  renderOral();
+  return;
+ }
+ const filtered=pool.length>1&&avoidId?pool.filter(x=>x.item.id!==avoidId):pool;
+ oralItem=filtered[Math.floor(Math.random()*filtered.length)];
+ $('oralDet').open=false;
+ $('oralAns').open=false;
+ renderOral();
+}
+
+function renderOral(){
+ if(!oralItem){
+  $('oralMeta').textContent='Sin pendientes en este filtro';
+  $('oralMeta').className='oral-meta';
+  $('oralQ').textContent='¡Completaste todas las preguntas de este grupo! Cambiá el filtro a “Todas (36)” para seguir repasando al azar.';
+  $('oralDet').style.display='none';
+  $('oralAns').style.display='none';
+  $('oralMark').disabled=true;
+  $('oralMark').textContent='Marcar como dominada';
+  return;
+ }
+ const {b,item}=oralItem;
+ const isDone=!!st[item.id];
+ $('oralMeta').textContent=`Nivel ${b.tier} · Bloque ${String(b.id).padStart(2,'0')}: ${b.name} · ${item.dates}`;
+ $('oralMeta').className='oral-meta'+(b.tier===1?' t1':'');
+ $('oralQ').textContent=item.q;
+ $('oralDet').style.display='';
+ $('oralFollow').innerHTML=item.f.map(x=>`<li>${esc(x)}</li>`).join('');
+ $('oralAns').style.display='';
+ $('oralAnsList').innerHTML=item.a.map(x=>`<li>${x}</li>`).join('');
+ $('oralMark').disabled=false;
+ $('oralMark').className='btn '+(isDone?'ok':'o');
+ $('oralMark').textContent=isDone?'✓ Dominada (quitar)':'Marcar como dominada';
+}
+
+function renderAll(){renderStack();renderSheet();renderProg();renderOral()}
+
+function go(id,push){
+ cur=id;
+ if(q){q='';$('q').value=''}
+ renderAll();
+ if(push&&location.hash!=='#bloque-'+id)history.replaceState(null,'','#bloque-'+id);
+}
+
+$('stack').addEventListener('click',e=>{
+ const btn=e.target.closest('.slab');
+ if(btn)go(+btn.dataset.b,true);
+});
+
+$('sheet').addEventListener('click',e=>{
+ if(e.target.classList.contains('ck'))e.stopPropagation();
+});
+
+$('sheet').addEventListener('change',e=>{
+ const c=e.target;
+ if(!c.classList.contains('ck'))return;
+ const k=c.dataset.k;
+ if(c.checked)st[k]=1;else delete st[k];
+ save();
+ c.closest('.tp').classList.toggle('done',c.checked);
+ renderStack();
+ renderProg();
+ if(oralItem&&oralItem.item.id===k)renderOral();
+ if(!q){
+  const b=B.find(x=>x.id===cur);
+  if(b){
+   const d=doneCount(b),tot=b.Q.length;
+   const lt=$('listTitle');if(lt)lt.textContent=`Preguntas (${d} de ${tot} dominadas)`;
+   const sp=$('specProg');if(sp)sp.textContent=`${d} de ${tot} dominadas`;
+  }
+  if(filter==='pend')renderSheet();
+ }
+});
+
+$('q').addEventListener('input',e=>{
+ q=norm(e.target.value.trim());
+ renderStack();
+ renderSheet();
+});
+
+for(const [btnId,mode] of [['f-all','all'],['f-t1','t1'],['f-pend','pend']]){
+ $(btnId).addEventListener('click',()=>{
+  filter=mode;
+  $('f-all').setAttribute('aria-pressed',mode==='all');
+  $('f-t1').setAttribute('aria-pressed',mode==='t1');
+  $('f-pend').setAttribute('aria-pressed',mode==='pend');
+  if(mode==='t1'&&B.find(x=>x.id===cur)?.tier!==1)cur=1;
+  renderStack();
+  renderSheet();
+ });
+}
+
+document.querySelectorAll('.oral-pills .pill').forEach(p=>{
+ p.addEventListener('click',()=>{
+  oralPool=p.dataset.pool;
+  document.querySelectorAll('.oral-pills .pill').forEach(x=>x.setAttribute('aria-pressed',x===p));
+  pickOral();
+ });
+});
+
+$('oralNext').addEventListener('click',()=>pickOral(oralItem?.item.id));
+
+$('oralMark').addEventListener('click',()=>{
+ if(!oralItem)return;
+ const k=oralItem.item.id;
+ if(st[k])delete st[k];else st[k]=1;
+ save();
+ renderStack();
+ renderSheet();
+ renderProg();
+ if(st[k]&&(oralPool==='pend1'||oralPool==='pend'))pickOral(k);
+ else renderOral();
+});
+
+$('resetBtn').addEventListener('click',()=>{
+ if(!Object.keys(st).length)return;
+ if(!confirm('¿Reiniciar todas las preguntas marcadas en este tracker?'))return;
+ st={};
+ save();
+ renderAll();
+ pickOral();
+});
+
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT')return;
+ const list=visibleBlocks();
+ const idx=list.findIndex(x=>x.id===cur);
+ if(e.key==='ArrowDown'&&idx<list.length-1&&document.activeElement?.closest('#stack')){
+  e.preventDefault();
+  go(list[idx+1].id,true);
+  $('stack').querySelector(`[data-b="${cur}"]`)?.focus();
+ }
+ if(e.key==='ArrowUp'&&idx>0&&document.activeElement?.closest('#stack')){
+  e.preventDefault();
+  go(list[idx-1].id,true);
+  $('stack').querySelector(`[data-b="${cur}"]`)?.focus();
+ }
+});
+
+const fromHash=()=>{
+ const m=location.hash.match(/^#bloque-(\d+)$/);
+ if(m){
+  const n=+m[1];
+  if(B.some(x=>x.id===n))cur=n;
+ }
+};
+window.addEventListener('hashchange',()=>{fromHash();renderAll()});
+
+fromHash();
+renderAll();
+pickOral();
+}
+</script>
+<script>
+(()=>{const b=document.getElementById('themeBtn'),T=['auto','light','dark'];let i=0;try{i=Math.max(0,T.indexOf(localStorage.getItem('redes-theme')||'auto'))}catch(e){}
+const apply=()=>{const t=T[i];if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);b.textContent='Tema: '+(t==='auto'?'auto':t==='light'?'claro':'oscuro');try{localStorage.setItem('redes-theme',t)}catch(e){}};
+b.addEventListener('click',()=>{i=(i+1)%T.length;apply()});apply()})();
+</script>
+</body>
+</html>
