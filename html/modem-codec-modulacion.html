@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MODEM vs. CODEC y Modulación (Capa 1) — Final Redes</title>
+<script>try{const t=localStorage.getItem('redes-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);
+  --ink:light-dark(#0b0f1e,#e7eaf6);
+  --mute:light-dark(#4a5170,#9aa3c4);
+  --co:light-dark(#1240e0,#5b7dff);
+  --co-soft:light-dark(#eef2ff,#172042);
+  --pale:light-dark(#f4f6fc,#11172d);
+  --line:light-dark(#cfd7f5,#26305a);
+  --card:light-dark(#ffffff,#0f1430);
+  --or:#ff5a1f;
+  --or-soft:light-dark(#fff2ec,#2c160e);
+  --ok:light-dark(#0d7a47,#34d399);
+  --ok-soft:light-dark(#ecfdf3,#0e2a1e);
+  --warn:light-dark(#b45309,#fbbf24);
+  --warn-soft:light-dark(#fffbeb,#2c220a);
+  --red:light-dark(#d92d20,#f87171);
+  --red-soft:light-dark(#fef2f2,#2c1215);
+  --purp:light-dark(#7c3aed,#a78bfa);
+  --purp-soft:light-dark(#f5f3ff,#20163b);
+  --cyan:light-dark(#0284c7,#38bdf8);
+  --cyan-soft:light-dark(#e0f2fe,#0e2438);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3,.sg{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(26px,4vw,42px);line-height:1.08;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(21px,2.5vw,27px);line-height:1.18;margin:0 0 6px}
+h3{font-size:17px;line-height:1.25;margin:0 0 6px}
+code{font:600 .92em var(--mono);background:var(--pale);padding:1px 5px;border-radius:5px}
+.band{padding-block:clamp(22px,3.2vw,42px);padding-inline:max(4.5vw,16px)}
+.in{max-width:1160px;margin:0 auto}
+.alt{background:var(--pale);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* Header */
+.top{background:#1240e0;color:#fff;padding-bottom:22px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.home-link,.tbtn{display:inline-flex;align-items:center;gap:6px;font:600 13.5px "Space Grotesk",Inter,sans-serif;color:#dfe6ff;text-decoration:none;padding:7px 12px;border:1px solid #6f8cff;border-radius:8px;background:transparent;cursor:pointer;min-height:38px}
+.home-link:hover,.tbtn:hover{background:#0d30b0;color:#fff}
+.top p{margin:8px 0 0;max-width:70ch;color:#dfe6ff}
+.top code{background:#0d30b0;color:#fff}
+.nav-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.nav-chips a{font:600 13px "Space Grotesk",sans-serif;color:#fff;text-decoration:none;background:#0d30b0;border:1px solid #6f8cff;padding:6px 11px;border-radius:8px}
+.nav-chips a:hover{background:#fff;color:#1240e0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+.lead{color:var(--mute);margin:0 0 18px;max-width:74ch}
+.eyebrow{display:inline-block;font:700 11.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--co);background:var(--co-soft);padding:3px 8px;border-radius:6px;margin-bottom:8px}
+
+/* Panels & grids */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+/* Controls */
+.ctl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg)}
+.seg button{font:600 13px Inter,sans-serif;padding:8px 12px;border:0;background:transparent;color:var(--mute);cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff}
+.btn{font:600 13.5px "Space Grotesk",Inter,sans-serif;padding:8px 13px;min-height:38px;border-radius:9px;border:1px solid var(--co);background:var(--co);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.o{background:var(--card);color:var(--co)}
+.btn.o:hover{background:var(--co-soft)}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* Stage */
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:hidden}
+.stage svg{width:100%;height:auto;display:block}
+svg text{font-family:"Space Grotesk",Inter,sans-serif}
+
+/* Step pills & inspector */
+.step-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sp{font:600 12.5px var(--mono);padding:6px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--mute);cursor:pointer;min-height:34px}
+.sp[aria-current=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.sp.past{border-color:var(--co);color:var(--co)}
+
+.step-box{display:grid;gap:12px}
+.step-head{display:flex;align-items:center;gap:10px}
+.step-num{flex:0 0 34px;height:34px;border-radius:9px;background:var(--co);color:#fff;font:700 16px "Space Grotesk",sans-serif;display:grid;place-items:center}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.io-card{padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:13.5px}
+.io-card b{display:block;font:700 11.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;color:var(--mute)}
+.io-card.dig{border-left:3px solid var(--co)}
+.io-card.dig b{color:var(--co)}
+.io-card.ana{border-left:3px solid var(--or)}
+.io-card.ana b{color:var(--or)}
+
+.callout{padding:11px 13px;border-left:3px solid var(--or);background:var(--or-soft);border-radius:0 9px 9px 0;font-size:14px}
+.callout strong{color:var(--or)}
+.callout.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.callout.ok strong{color:var(--ok)}
+.callout.info{border-left-color:var(--co);background:var(--co-soft)}
+.callout.info strong{color:var(--co)}
+.callout.warn{border-left-color:var(--red);background:var(--red-soft)}
+.callout.warn strong{color:var(--red)}
+
+/* Tables */
+.tbl-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:var(--pale)}
+td:first-child{font-weight:600;color:var(--co);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+
+/* Matrix 2x2 */
+.m-grid{display:grid;grid-template-columns:110px 1fr 1fr;gap:10px;align-items:stretch}
+.m-head{font:700 12.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);display:grid;place-items:center;text-align:center;padding:8px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.m-cell{text-align:left;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;gap:6px;transition:border-color .15s,transform .12s}
+.m-cell:hover{border-color:var(--co)}
+.m-cell[aria-pressed=true]{border-color:var(--co);background:var(--co-soft)}
+.m-cell .m-badge{display:inline-block;width:max-content;font:700 11px var(--mono);padding:2px 7px;border-radius:5px;background:var(--pale);color:var(--co)}
+.m-cell[aria-pressed=true] .m-badge{background:var(--co);color:#fff}
+.m-cell .m-t{font:700 16px "Space Grotesk",sans-serif}
+.m-cell .m-s{font-size:13.5px;color:var(--mute)}
+
+/* Bit editor & sliders */
+.bits-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bit-row{display:inline-flex;gap:5px}
+.bit-btn{width:38px;height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px var(--mono);cursor:pointer;display:grid;place-items:center;transition:all .12s}
+.bit-btn[data-v="1"]{background:var(--co);color:#fff;border-color:var(--co)}
+.bit-btn:hover{border-color:var(--or)}
+
+.knob{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px}
+.knob-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;font-weight:600}
+.knob-val{font:700 16px var(--mono);color:var(--co);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--or);cursor:pointer}
+
+/* Metrics grid */
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.metric .ml{font:600 11.5px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.metric .mv{font:700 22px/1.15 "Space Grotesk",sans-serif;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.metric .ms{font:500 12px var(--mono);color:var(--mute);margin-top:2px}
+.metric.hot{border-left:3px solid var(--or)}
+.metric.hot .mv{color:var(--or)}
+.metric.ok{border-left:3px solid var(--ok)}
+.metric.ok .mv{color:var(--ok)}
+.metric.co{border-left:3px solid var(--co)}
+.metric.co .mv{color:var(--co)}
+.metric.bad{border-left:3px solid var(--red);background:var(--red-soft)}
+.metric.bad .mv{color:var(--red)}
+
+/* Mini cards */
+.mini-card{padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px}
+.mini-card h3{margin:0;font-size:16px;color:var(--co)}
+.mini-card p{margin:0;font-size:14px}
+.tag-pill{display:inline-block;width:max-content;font:700 11px var(--mono);padding:2px 7px;border-radius:999px;background:var(--co-soft);color:var(--co)}
+.tag-pill.or{background:var(--or-soft);color:var(--or)}
+.tag-pill.ok{background:var(--ok-soft);color:var(--ok)}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12.5px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.sw{display:inline-block;width:18px;height:0;border-top:3px solid var(--co);vertical-align:middle;margin-right:5px}
+
+/* Formula box */
+.fbox{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:600 14.5px var(--mono);display:grid;gap:5px}
+.fbox span{font:400 13px Inter,sans-serif;color:var(--mute)}
+
+/* Flashcards */
+.fc-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.fc-prog{font:600 14px "Space Grotesk",sans-serif;color:var(--co)}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;display:flex;flex-direction:column;gap:10px}
+.fc.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok-soft) 40%,var(--card))}
+.fc-q{font:600 15.5px/1.35 "Space Grotesk",Inter,sans-serif;margin:0}
+.fc-tag{font:600 11.5px var(--mono);color:var(--mute)}
+.fc-a{display:none;font-size:14px;padding-top:8px;border-top:1px dashed var(--line)}
+.fc.open .fc-a{display:block}
+.fc-acts{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.fc-acts button{flex:1;font:600 13px Inter,sans-serif;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:36px}
+.fc-acts button:hover{border-color:var(--co);color:var(--co)}
+.fc-acts button.done-btn[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+
+footer{font-size:13px;color:var(--mute);text-align:center}
+
+@media(max-width:920px){
+  .sim-grid,.two,.three{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .m-grid{grid-template-columns:1fr}
+  .m-head.corner,.m-head.col-h{display:none}
+  .io-grid{grid-template-columns:1fr}
+  .bit-btn{width:34px;height:36px;font-size:15px}
+  td:first-child{white-space:normal}
+}
+</style>
+</head>
+<body>
+
+<header class="top band">
+  <div class="in">
+    <div class="top-row">
+      <a class="home-link" href="../index.html">← Inicio</a>
+      <button type="button" class="tbtn" id="themeBtn" aria-label="Cambiar tema">Tema: auto</button>
+    </div>
+    <h1>MODEM vs. CODEC y Modulación</h1>
+    <p>Guía interactiva de Capa 1 (Unidad 3) para el final: conversiones inversas entre bits y señales analógicas (<code>P. 16</code> · <code>[B7]</code>), ondas ASK/FSK/PSK en vivo, constelación QAM con ruido (baudios vs. bps, Nyquist y Shannon) y codificación de línea.</p>
+    <nav class="nav-chips" aria-label="Secciones">
+      <a href="#modem-codec">1. MODEM vs. CODEC</a>
+      <a href="#matriz">2. Matriz 2×2</a>
+      <a href="#ondas">3. ASK · FSK · PSK</a>
+      <a href="#qam">4. QAM, Baudios y Ruido</a>
+      <a href="#linea">5. Banda base (NRZ/Manch.)</a>
+      <a href="#final">6. Flashcards final</a>
+    </nav>
+  </div>
+</header>
+
+<!-- =========================================================
+     SECCIÓN 1: MODEM vs CODEC
+     ========================================================= -->
+<section class="band" id="modem-codec">
+  <div class="in">
+    <span class="eyebrow">Sección 1 · Pregunta fija P. 16 · [B5] y [B7]</span>
+    <h2>MODEM vs. CODEC: conversiones inversas en la red telefónica</h2>
+    <p class="lead">Idea central: el <b>MODEM</b> mete <b>bits</b> en un <b>canal analógico</b> (modulando una portadora), mientras que el <b>CODEC</b> mete una <b>señal analógica natural</b> (como la voz) en un <b>medio digital</b> (digitalizándola con PCM). Recorré cada salto del camino.</p>
+
+    <div class="ctl-bar">
+      <div class="seg" role="group" aria-label="Escenario de la red telefónica">
+        <button type="button" id="scPc" aria-pressed="true">Escenario A: PC → PC (usa MODEM + CODEC)</button>
+        <button type="button" id="scVoice" aria-pressed="false">Escenario B: Voz → Voz (usa solo CODEC)</button>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="ctl-bar" style="margin-bottom:10px">
+          <button type="button" class="btn o" id="mcPrev">◀ Anterior</button>
+          <button type="button" class="btn" id="mcNext">Siguiente ▶</button>
+          <button type="button" class="btn o" id="mcReset">Reiniciar</button>
+        </div>
+        <div class="stage" id="mcStage"></div>
+        <div class="step-pills" id="mcPills"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--co)"></i>Tramo digital (bits / PCM)</span>
+          <span><i class="dot" style="background:var(--or)"></i>Tramo analógico (local loop 300–3400 Hz)</span>
+          <span><i class="dot" style="background:var(--ok)"></i>Etapa activa (tocá cualquier bloque)</span>
+        </div>
+      </div>
+
+      <div class="panel step-box" aria-live="polite">
+        <div class="step-head">
+          <div class="step-num" id="mcNum">1</div>
+          <div>
+            <h3 id="mcTitle" style="margin:0"></h3>
+            <span style="font-size:13px;color:var(--mute)" id="mcSub"></span>
+          </div>
+        </div>
+        <div class="io-grid">
+          <div class="io-card" id="mcInCard"><b id="mcInLbl">Entrada</b><span id="mcIn"></span></div>
+          <div class="io-card" id="mcOutCard"><b id="mcOutLbl">Salida</b><span id="mcOut"></span></div>
+        </div>
+        <p id="mcDesc" style="margin:0;font-size:14.5px"></p>
+        <div class="callout" id="mcTip"></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:18px">
+      <div class="tbl-wrap" style="margin-top:0">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Aspecto</th><th>MODEM (MOdulador-DEModulador)</th><th>CODEC (COdificador-DECodificador)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Entrada → Salida</td><td><b>Datos digitales</b> (bits) → <b>Señal analógica</b> (y viceversa)</td><td><b>Señal analógica natural</b> (voz) → <b>Bits</b> (y viceversa)</td></tr>
+              <tr><td>Para qué sirve</td><td>Cruzar un <b>canal analógico pasabanda</b> (local loop, coaxial, aire)</td><td>Cruzar o almacenar en un <b>medio digital</b> (troncales E1/T1, disco)</td></tr>
+              <tr><td>Técnica</td><td><b>Modulación</b>: ASK, FSK, PSK, QAM</td><td><b>Digitalización (A/D)</b>: muestreo + cuantización + codificación (PCM, Delta)</td></tr>
+              <tr><td>Pérdida / Error</td><td>Sin ruido fuerte, recupera los <b>bits exactos</b></td><td>Introduce <b>error de cuantización</b> irreversible</td></tr>
+              <tr><td>Dónde está</td><td>En la casa/PC (extremo de acceso)</td><td>En la central telefónica (borde del troncal digital) o placa de audio</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:11px">
+        <h3 style="margin:0">Trampa clásica de final (<code>P. 16</code>): ¿MODEM = Conversor A/D?</h3>
+        <p style="margin:0;font-size:14.5px"><b>No. No son intercambiables.</b> Aunque ambos tocan el límite entre lo analógico y lo digital, cumplen misiones distintas:</p>
+        <ul style="margin:0;padding-left:18px;font-size:14.5px;display:grid;gap:6px">
+          <li>El <b>demodulador del módem</b> recibe una señal analógica <i>fabricada a propósito</i> (modulada) para transportar bits y recupera esos bits originales.</li>
+          <li>El <b>conversor A/D (códec)</b> toma una señal analógica <i>natural</i> (voz, música) y la aproxima por muestras discretas (con error de cuantización). Su D/A solo reconstruye muestras que generó otro códec, no puede "inventar" una portadora válida para cualquier secuencia de bits.</li>
+          <li><b>Detalle fino:</b> internamente un módem moderno sí usa conversores A/D y D/A + un procesador DSP, pero su <i>función lógica</i> es la inversa a la del códec.</li>
+        </ul>
+        <div class="callout info">
+          <strong>Por qué 33,6 kbps vs. 56 kbps:</strong> con un canal de ~3,1 kHz y SNR ≈ 30 dB, Shannon da ~31 kbps (más el ruido de cuantización del códec de tu central). Los módems de 56k funcionaron solo en bajada porque el ISP entraba <b>digital directo</b> a la troncal (evitando un A/D).
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SECCIÓN 2: MATRIZ 2x2 (DATO vs SEÑAL) Y POR QUÉ MODULAR
+     ========================================================= -->
+<section class="band alt" id="matriz">
+  <div class="in">
+    <span class="eyebrow">Sección 2 · Separar Dato de Señal [B3]</span>
+    <h2>Las 4 combinaciones de Capa Física y por qué modulamos</h2>
+    <p class="lead">Un error habitual es mezclar el <b>dato</b> (lo que quiero mandar) con la <b>señal</b> (la magnitud física que viaja por el medio). Tocá cada celda de la matriz para ver la técnica y el equipo.</p>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="m-grid" role="group" aria-label="Matriz Dato vs Señal">
+          <div class="m-head corner">Dato ↓ / Señal →</div>
+          <div class="m-head col-h">Señal Analógica (banda pasante)</div>
+          <div class="m-head col-h">Señal Digital (pulsos / bits)</div>
+
+          <div class="m-head">Dato Digital (bits)</div>
+          <button type="button" class="m-cell" data-m="da" aria-pressed="true">
+            <span class="m-badge">MODEM · Wi-Fi</span>
+            <span class="m-t">Modulación digital</span>
+            <span class="m-s">ASK, FSK, PSK, QAM</span>
+          </button>
+          <button type="button" class="m-cell" data-m="dd" aria-pressed="false">
+            <span class="m-badge">Ethernet · Banda base</span>
+            <span class="m-t">Codificación de línea</span>
+            <span class="m-s">NRZ, NRZI, Manchester, 4B/5B</span>
+          </button>
+
+          <div class="m-head">Dato Analógico (voz)</div>
+          <button type="button" class="m-cell" data-m="aa" aria-pressed="false">
+            <span class="m-badge">Radio AM / FM</span>
+            <span class="m-t">Modulación analógica</span>
+            <span class="m-s">AM, FM, PM</span>
+          </button>
+          <button type="button" class="m-cell" data-m="ad" aria-pressed="false">
+            <span class="m-badge">CODEC · Telefonía</span>
+            <span class="m-t">Digitalización (A/D)</span>
+            <span class="m-s">PCM (64 kbps), Modulación Delta</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:12px" aria-live="polite">
+        <span class="tag-pill" id="mTag"></span>
+        <h3 id="mTitle" style="margin:0"></h3>
+        <p id="mDesc" style="margin:0;font-size:14.5px"></p>
+        <div class="callout info" id="mEx"></div>
+        <div style="border-top:1px solid var(--line);padding-top:12px">
+          <h3 style="font-size:15.5px;margin:0 0 6px">¿Por qué hace falta modular? (2 motivos de final)</h3>
+          <ol style="margin:0;padding-left:18px;font-size:14px;display:grid;gap:5px">
+            <li><b>Adaptar al ancho de banda pasante del medio:</b> muchos canales no dejan pasar 0 Hz ni ondas cuadradas (la línea telefónica filtra a <b>300–3400 Hz</b> y por Fourier recorta sus armónicos; la radio opera en MHz/GHz para que las antenas tengan tamaño práctico ≈ λ).</li>
+            <li><b>Compartir el medio con FDM:</b> asignando distintas frecuencias portadoras conviven múltiples canales sin pisarse (radio AM/FM, TV, y <b>ADSL</b> que separa voz 0–4 kHz, upstream y downstream en el mismo cobre).</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SECCIÓN 3: LABORATORIO ASK · FSK · PSK
+     ========================================================= -->
+<section class="band" id="ondas">
+  <div class="in">
+    <span class="eyebrow">Sección 3 · Modulación sobre portadora</span>
+    <h2>Las 3 perillas de una senoide: ASK, FSK y PSK</h2>
+    <p class="lead">Una portadora pura es <code>s(t) = A · sen(2π f t + φ)</code>. Modular es variar <b>Amplitud (A)</b>, <b>Frecuencia (f)</b> o <b>Fase (φ)</b> según los bits. Tocá los bits para cambiarlos y subí el ruido para ver por qué ASK es la más vulnerable.</p>
+
+    <div class="panel">
+      <div class="bits-bar">
+        <span style="font:700 13px 'Space Grotesk',sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em">Secuencia (tocá un bit):</span>
+        <div class="bit-row" id="bitRow"></div>
+        <button type="button" class="btn o" id="bitsAlt" style="min-height:36px;padding:6px 10px;font-size:12.5px">10101010</button>
+        <button type="button" class="btn o" id="bitsRun" style="min-height:36px;padding:6px 10px;font-size:12.5px">11110000</button>
+        <button type="button" class="btn o" id="bitsRnd" style="min-height:36px;padding:6px 10px;font-size:12.5px">Aleatorio</button>
+      </div>
+
+      <div class="ctl-bar">
+        <div class="seg" role="group" aria-label="Tipo de modulación">
+          <button type="button" data-mod="all" aria-pressed="true">Comparar ASK + FSK + PSK</button>
+          <button type="button" data-mod="ask" aria-pressed="false">Solo ASK</button>
+          <button type="button" data-mod="fsk" aria-pressed="false">Solo FSK</button>
+          <button type="button" data-mod="bpsk" aria-pressed="false">Solo BPSK</button>
+          <button type="button" data-mod="qpsk" aria-pressed="false">QPSK (2 bits/símb)</button>
+        </div>
+        <div class="knob" style="flex:1 1 220px;max-width:340px;padding:8px 12px">
+          <div class="knob-head">
+            <label for="waveNoise">Ruido aditivo en el canal</label>
+            <span class="knob-val" id="waveNoiseVal">0%</span>
+          </div>
+          <input type="range" id="waveNoise" min="0" max="80" step="5" value="0">
+        </div>
+      </div>
+
+      <div class="stage" id="waveStage"></div>
+      <div class="legend" id="waveLegend"></div>
+    </div>
+
+    <div class="three" style="margin-top:16px">
+      <div class="mini-card">
+        <span class="tag-pill or">Amplitud (A) · Silbar fuerte / suave</span>
+        <h3>ASK (Amplitude Shift Keying)</h3>
+        <p>Usa dos (o más) amplitudes distintas (ej. amplitud alta = <code>1</code>, baja/nula = <code>0</code>). Es la más simple de implementar.</p>
+        <p style="color:var(--or);font-weight:600">Punto débil: es la más sensible al ruido, porque el ruido (como un rayo en radio AM) se suma directamente a la amplitud.</p>
+      </div>
+      <div class="mini-card">
+        <span class="tag-pill">Frecuencia (f) · Silbar agudo / grave</span>
+        <h3>FSK (Frequency Shift Keying)</h3>
+        <p>Usa dos frecuencias distintas (<code>f₁</code> para <code>1</code>, <code>f₀</code> para <code>0</code>) manteniendo la amplitud constante.</p>
+        <p style="color:var(--mute)"><b>Trade-off:</b> es mucho más resistente al ruido que ASK (como FM vs. AM), pero <b>gasta más ancho de banda</b> porque ocupa dos zonas del espectro.</p>
+      </div>
+      <div class="mini-card">
+        <span class="tag-pill ok">Fase (φ) · Tiempo / contratiempo</span>
+        <h3>PSK / QPSK (Phase Shift Keying)</h3>
+        <p>Mantiene amplitud y frecuencia constantes y pega saltos de fase: <b>BPSK</b> usa 0° y 180° (1 bit/símbolo); <b>QPSK</b> usa 4 fases de 90° (2 bits/símbolo).</p>
+        <p style="color:var(--ok);font-weight:600">Ventaja: excelente equilibrio entre inmunidad al ruido y eficiencia espectral.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SECCIÓN 4: CONSTELACIÓN QAM, BAUDIOS VS BPS Y RUIDO
+     ========================================================= -->
+<section class="band alt" id="qam">
+  <div class="in">
+    <span class="eyebrow">Sección 4 · Más niveles = más bps, pero más sensible al ruido</span>
+    <h2>QAM, Diagrama de Constelación, Baudios vs. bps y el techo de Shannon</h2>
+    <p class="lead"><b>QAM</b> (<i>Quadrature Amplitude Modulation</i>) combina <b>amplitud y fase</b> a la vez. Subí el orden de modulación (de BPSK a 256-QAM) y mové el <b>SNR</b> para ver cómo los símbolos se pegan y el ruido dispara el <b>BER</b>.</p>
+
+    <div class="ctl-bar">
+      <div class="seg" role="group" aria-label="Orden de modulación">
+        <button type="button" data-mord="2" aria-pressed="false">BPSK (1 b/s)</button>
+        <button type="button" data-mord="4" aria-pressed="false">QPSK (2 b/s)</button>
+        <button type="button" data-mord="16" aria-pressed="true">16-QAM (4 b/s)</button>
+        <button type="button" data-mord="64" aria-pressed="false">64-QAM (6 b/s)</button>
+        <button type="button" data-mord="256" aria-pressed="false">256-QAM (8 b/s)</button>
+      </div>
+      <div class="seg" role="group" aria-label="Canal de ejemplo">
+        <button type="button" data-ch="tel" aria-pressed="true">Línea telefónica (2400 baud · 3 kHz)</button>
+        <button type="button" data-ch="nyq" aria-pressed="false">Límite Nyquist (6000 baud · 3 kHz)</button>
+        <button type="button" data-ch="wifi" aria-pressed="false">Wi-Fi 20 MHz (12,5 Mbaud)</button>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="ctl-bar" style="margin-bottom:10px">
+          <div class="knob" style="flex:1 1 240px">
+            <div class="knob-head">
+              <label for="snrSlider">Relación señal/ruido del canal (SNR)</label>
+              <span class="knob-val" id="snrVal">18 dB</span>
+            </div>
+            <input type="range" id="snrSlider" min="4" max="34" step="1" value="18">
+          </div>
+          <button type="button" class="btn o" id="burstBtn">↻ Nueva ráfaga</button>
+        </div>
+
+        <div class="stage" id="constStage" style="max-width:490px;margin:0 auto"></div>
+        <div class="legend" style="justify-content:center">
+          <span><i class="dot" style="background:var(--co)"></i>Punto ideal de la constelación</span>
+          <span><i class="dot" style="background:var(--ok)"></i>Símbolo recibido OK</span>
+          <span><i class="dot" style="background:var(--red)"></i>Símbolo mal decodificado (cruzó frontera → error)</span>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:12px" aria-live="polite">
+        <div class="metrics">
+          <div class="metric co">
+            <div class="ml">Bits por símbolo (log₂ M)</div>
+            <div class="mv" id="mBpsSym">4 bits/símb</div>
+            <div class="ms" id="mLevels">M = 16 símbolos distintos</div>
+          </div>
+          <div class="metric hot">
+            <div class="ml">Velocidad (bps = baud × log₂ M)</div>
+            <div class="mv" id="mRate">9,6 kbps</div>
+            <div class="ms" id="mBaud">2400 baudios (cambios/s)</div>
+          </div>
+          <div class="metric" id="mErrBox">
+            <div class="ml">Errores en la ráfaga (SER)</div>
+            <div class="mv" id="mErr">0 / 160</div>
+            <div class="ms" id="mErrPct">0,0% de símbolos erróneos</div>
+          </div>
+          <div class="metric" id="mShanBox">
+            <div class="ml">Techo de Shannon (con este SNR)</div>
+            <div class="mv" id="mShan">18,0 kbps</div>
+            <div class="ms" id="mSnrLin">S/N lineal = 63,1</div>
+          </div>
+        </div>
+
+        <div class="callout" id="qamDiagnosis"></div>
+
+        <div class="fbox">
+          <div>R<sub>bps</sub> = R<sub>baud</sub> · log₂(M)</div>
+          <span>Baudio = símbolos/s. Solo coincide con bps si M = 2 (1 bit/símbolo).</span>
+          <div style="margin-top:4px">C<sub>Nyquist</sub> = 2 · B · log₂(M) &nbsp;|&nbsp; C<sub>Shannon</sub> = B · log₂(1 + S/N)</div>
+          <span>Nyquist (sin ruido) fija hasta 2B baudios. Shannon (con ruido, S/N lineal = 10<sup>SNR<sub>dB</sub>/10</sup>) pone el techo infranqueable en bps.</span>
+        </div>
+
+        <div class="callout info">
+          <strong>Ejemplo clásico de la cátedra:</strong> con B = 3000 Hz y SNR = 30 dB (S/N = 1000), Shannon da ~<b>30 kbps</b>. Igualando con Nyquist (2·3000·log₂ M = 30.000) sale log₂ M ≈ 5 ⇒ <b>M ≈ 32 niveles</b>. Poner más niveles no suma nada: el ruido los mezcla.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SECCIÓN 5: CODIFICACIÓN DE LÍNEA (BANDA BASE)
+     ========================================================= -->
+<section class="band" id="linea">
+  <div class="in">
+    <span class="eyebrow">Sección 5 · Banda base (Digital → Digital)</span>
+    <h2>Bonus rápido: Codificación de línea (NRZ, NRZI, Manchester)</h2>
+    <p class="lead">Cuando el medio deja pasar banda base (como Ethernet por cable), no hace falta portadora senoidal. El desafío pasa a ser otro: las <b>rachas largas de 0s o 1s</b> provocan <b>baseline wander</b> (se corre el umbral promedio) y <b>pérdida de sincronismo de reloj</b>.</p>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="ctl-bar" style="margin-bottom:10px">
+          <span style="font:600 13px Inter,sans-serif;color:var(--mute)">Usa la misma secuencia de la Sección 3:</span>
+          <code id="lineBitsEcho" style="font-size:15px">10110010</code>
+          <button type="button" class="btn o" id="lineZeros" style="min-height:34px;padding:4px 10px;font-size:12.5px">Probar racha 00000111</button>
+        </div>
+        <div class="stage" id="lineStage"></div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:10px">
+        <h3 style="margin:0">Resumen para el final</h3>
+        <div class="tbl-wrap" style="margin-top:0">
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Código</th><th>Regla</th><th>Rachas 1 / 0</th><th>Eficiencia</th></tr></thead>
+              <tbody>
+                <tr><td>NRZ</td><td>Alto = 1, Bajo = 0</td><td>❌ / ❌</td><td>100% (1 bit/baud)</td></tr>
+                <tr><td>NRZI</td><td>Transición = 1, sin transición = 0</td><td>✅ / ❌</td><td>100%</td></tr>
+                <tr><td>Manchester</td><td>Transición siempre en la mitad (↓ = 0, ↑ = 1)</td><td>✅ / ✅</td><td><b>50%</b> (2 baud/bit)</td></tr>
+                <tr><td>Manch. dif.</td><td>Mitad siempre; inicio: transición = 0, sin = 1</td><td>✅ / ✅</td><td><b>50%</b></td></tr>
+                <tr><td>4B/5B + NRZI</td><td>4 bits → 5 bits (máx. 3 ceros seguidos)</td><td>✅ / ✅</td><td><b>80%</b> (Fast Eth.)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="callout ok">
+          <strong>Truco de memoria:</strong> Manchester = <code>NRZ XOR reloj</code>. Garantiza una transición por bit (el reloj viaja embebido), pero paga el <b>doble de baudios</b> (50% de eficiencia). Por eso Fast Ethernet (100 Mbps) pasó a <b>4B/5B</b> (125 Mbaud, 80% eficiencia).
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SECCIÓN 6: FLASHCARDS DE FINAL
+     ========================================================= -->
+<section class="band alt" id="final">
+  <div class="in">
+    <span class="eyebrow">Sección 6 · Autoevaluación de examen</span>
+    <h2>Flashcards reales de final (<code>P. 16</code> · <code>[B4]</code> · <code>[B5]</code> · <code>[B7]</code>)</h2>
+    <p class="lead">Intentá responder en voz alta antes de abrir la tarjeta. Las marcadas como dominadas se guardan en este navegador y suman al progreso global del portal.</p>
+
+    <div class="fc-bar">
+      <span class="fc-prog" id="fcProg">0 / 8 dominadas</span>
+      <button type="button" class="btn o" id="fcReset">Reiniciar progreso</button>
+    </div>
+    <div class="fc-grid" id="fcGrid"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">Guía interactiva de <b>MODEM vs. CODEC y Modulación</b> (Unidad 3 · Capa Física) — basada en <code>resumen.md</code> y <code>finales_cubawiki.md [B3–B7]</code>.</div>
+</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ============================================================
+   1. SIMULADOR MODEM vs CODEC (RED TELEFÓNICA)
+   ============================================================ */
+const MC_SCENES = {
+  pc: [
+    {
+      node: 'pc1', pill: 'PC A', title: '1. PC A genera datos digitales', sub: 'Origen · Bits discretos',
+      inType: 'dig', inLbl: 'Aplicación / SO', inTxt: 'Archivo o paquetes en bits (0 y 1)',
+      outType: 'dig', outLbl: 'Hacia el MODEM', outTxt: 'Flujo digital (banda base)',
+      desc: 'La PC quiere enviar bits (ej. 10110010), pero la línea telefónica que sale de casa (<b>local loop</b>) es un par de cobre filtrado a <b>300–3400 Hz</b>, diseñado para voz humana.',
+      tip: '<strong>¿Por qué no mandar la onda cuadrada directo?</strong> Por Fourier, los armónicos de una señal digital rápida quedan por encima de 3400 Hz y la línea los corta (<code>[B2]</code>).'
+    },
+    {
+      node: 'mod1', pill: 'MODEM A', title: '2. MODEM A modula bits → señal analógica', sub: 'MOdulador · Digital → Analógico',
+      inType: 'dig', inLbl: 'Entrada (Digital)', inTxt: 'Bits discretos de la PC A',
+      outType: 'ana', outLbl: 'Salida (Analógica)', outTxt: 'Portadora senoidal modulada (ASK/FSK/PSK/QAM) dentro de 300–3400 Hz',
+      desc: 'El <b>MODEM</b> monta los bits sobre una portadora analógica dentro de la banda vocal. Viaja por el <b>local loop analógico</b> hasta la central telefónica.',
+      tip: '<strong>Clave de final [B7]:</strong> para la red telefónica, la señal que genera el módem "suena" exactamente como una persona hablando (es el famoso chirrido del dial-up).'
+    },
+    {
+      node: 'cod1', pill: 'CODEC A (E1)', title: '3. CODEC en Central A digitaliza → Troncal E1', sub: 'COdificador (A/D) · Analógico → Digital',
+      inType: 'ana', inLbl: 'Entrada (Analógica)', inTxt: 'Onda analógica del local loop (300–3400 Hz)',
+      outType: 'dig', outLbl: 'Salida (Digital PCM)', outTxt: '8000 muestras/s × 8 bits = 64 kbps (DS0) sobre troncal E1 (2,048 Mbps)',
+      desc: 'Las centrales se conectan entre sí con <b>troncales digitales</b> (TDM: <b>E1</b> de 32 slots × 64 kbps = 2,048 Mbps). El <b>CODEC</b> muestrea la señal (Nyquist: f<sub>s</sub> = 8 kHz &gt; 2·4 kHz), la cuantiza a 8 bits (ley A/μ) y la codifica.',
+      tip: '<strong>Ojo:</strong> el CODEC no sabe que ahí venían bits de una PC; trata la onda modulada como si fuera voz y le introduce <b>ruido de cuantización</b>.'
+    },
+    {
+      node: 'cod2', pill: 'CODEC B', title: '4. CODEC en Central B reconstruye → Local loop', sub: 'DECodificador (D/A) · Digital → Analógico',
+      inType: 'dig', inLbl: 'Entrada (Digital PCM)', inTxt: 'Muestras de 8 bits cada 125 µs del troncal E1',
+      outType: 'ana', outLbl: 'Salida (Analógica)', outTxt: 'Onda analógica reconstruida hacia el local loop destino',
+      desc: 'Al llegar a la central del destinatario, otro <b>CODEC</b> hace la conversión inversa (D/A + filtro pasabajos) para bajar de la troncal digital al cable de cobre analógico de la casa B.',
+      tip: '<strong>Ventaja del tramo digital:</strong> en la troncal E1 se usan <b>repetidores regenerativos</b> que descartan el ruido en cada salto, a diferencia de amplificadores analógicos.'
+    },
+    {
+      node: 'mod2', pill: 'MODEM B → PC B', title: '5. MODEM B demodula → bits exactos en PC B', sub: 'DEModulador · Analógico → Digital',
+      inType: 'ana', inLbl: 'Entrada (Analógica)', inTxt: 'Portadora modulada del local loop B',
+      outType: 'dig', outLbl: 'Salida (Digital)', outTxt: 'Bits originales recuperados (10110010) para PC B',
+      desc: 'El <b>MODEM B</b> mide la amplitud, frecuencia y/o fase de cada símbolo de la portadora y recupera los bits exactos que había enviado la PC A.',
+      tip: '<strong>Resumen P. 16:</strong> MODEM y CODEC hacen conversiones <b>inversas</b>. Aquí convivieron los dos porque el acceso (local loop) es analógico y el núcleo (troncal) es digital.'
+    }
+  ],
+  voice: [
+    {
+      node: 'pc1', pill: 'Teléfono A', title: '1. Teléfono A capta voz humana (analógica)', sub: 'Origen · Señal natural continua',
+      inType: 'ana', inLbl: 'Voz humana', inTxt: 'Onda acústica continua (infinitos valores)',
+      outType: 'ana', outLbl: 'Local loop A', outTxt: 'Señal eléctrica analógica filtrada a 300–3400 Hz',
+      desc: 'El micrófono convierte la presión sonora en un voltaje analógico continuo que viaja por el par trenzado hasta la central local. <b>No hace falta ningún módem</b> porque el dato ya es analógico.',
+      tip: '<strong>¿Por qué 300–3400 Hz?</strong> Porque alcanza para que la voz sea inteligible. Con bandas de guarda se toma un canal de ~<b>4 kHz</b>.'
+    },
+    {
+      node: 'cod1', pill: 'CODEC A (PCM)', title: '2. CODEC en Central A digitaliza la voz (PCM)', sub: 'COdificador A/D · 3 pasos',
+      inType: 'ana', inLbl: 'Entrada (Analógica)', inTxt: 'Voz analógica limitada a ~4 kHz',
+      outType: 'dig', outLbl: 'Salida (Digital PCM)', outTxt: '64 kbps (8000 muestras/s × 8 bits/muestra)',
+      desc: 'El <b>CODEC</b> realiza los 3 pasos de PCM: (1) <b>Muestreo</b> a 8000 Hz (Nyquist: f<sub>s</sub> &gt; 2·f<sub>max</sub>, una muestra cada 125 µs → tren PAM); (2) <b>Cuantización</b> a 2⁸ = 256 niveles no uniformes (ley A en Argentina/Europa); (3) <b>Codificación</b> binaria de 8 bits.',
+      tip: '<strong>Trampa B6:</strong> Nyquist fija las <b>8000 muestras/s</b>; los <b>8 bits</b> (vs. 16 en CD) los fija el <b>ruido de cuantización tolerable</b> (SQNR ≈ 6,02n + 1,76 dB).'
+    },
+    {
+      node: 'cod2', pill: 'Troncal E1 + CODEC B', title: '3. Viaja en Troncal E1 y CODEC B la reconstruye', sub: 'TDM 2,048 Mbps → DECodificador D/A',
+      inType: 'dig', inLbl: 'Troncal E1 (Digital)', inTxt: '32 canales × 64 kbps = 2,048 Mbps (30 voz + 2 control)',
+      outType: 'ana', outLbl: 'Local loop B', outTxt: 'Señal analógica de voz reconstruida',
+      desc: 'La central multiplexa 32 llamadas en TDM (un frame de 256 bits cada 125 µs). En la central B, el <b>CODEC</b> convierte los 8 bits de cada muestra de vuelta a voltaje analógico y suaviza con un filtro pasabajos.',
+      tip: '<strong>Error del wiki [B5]:</strong> nunca olvidar los 8 bits por muestra al calcular E1: 32 × 8000 × 8 = <b>2,048 Mbps</b> (no 256 kbps).'
+    },
+    {
+      node: 'pc2', pill: 'Teléfono B', title: '4. Teléfono B reproduce la voz', sub: 'Destino · Señal analógica',
+      inType: 'ana', inLbl: 'Local loop B', inTxt: 'Voltaje analógico filtrado',
+      outType: 'ana', outLbl: 'Auricular', outTxt: 'Voz inteligible (con leve ruido de cuantización)',
+      desc: 'El parlante transforma la señal eléctrica reconstruida en sonido. La voz humana cruzó un núcleo 100% digital gracias al par de <b>CODECs</b>.',
+      tip: '<strong>Contraste clave:</strong> Voz (analógica) por núcleo digital → <b>CODEC</b>. Datos (digitales) por acceso analógico → <b>MODEM</b>.'
+    }
+  ]
+};
+
+let mcMode = 'pc';
+let mcIdx = 0;
+
+function renderMC() {
+  const steps = MC_SCENES[mcMode];
+  const st = steps[mcIdx];
+  const isPc = mcMode === 'pc';
+
+  const nodes = isPc
+    ? [
+        { id:'pc1',  x:48,  y:84, w:66, h:52, t:'PC A', s:'Bits', kind:'dig', step:0 },
+        { id:'mod1', x:142, y:84, w:76, h:52, t:'MODEM', s:'D → A', kind:'mod', step:1 },
+        { id:'cod1', x:264, y:84, w:78, h:52, t:'CODEC A', s:'A → D', kind:'cod', step:2 },
+        { id:'cod2', x:412, y:84, w:78, h:52, t:'CODEC B', s:'D → A', kind:'cod', step:3 },
+        { id:'mod2', x:536, y:84, w:76, h:52, t:'MODEM', s:'A → D', kind:'mod', step:4 },
+        { id:'pc2',  x:640, y:84, w:66, h:52, t:'PC B', s:'Bits', kind:'dig', step:4 }
+      ]
+    : [
+        { id:'pc1',  x:72,  y:84, w:92, h:52, t:'Teléfono A', s:'Voz (A)', kind:'ana', step:0 },
+        { id:'cod1', x:236, y:84, w:86, h:52, t:'CODEC A', s:'PCM A→D', kind:'cod', step:1 },
+        { id:'cod2', x:418, y:84, w:86, h:52, t:'CODEC B', s:'PCM D→A', kind:'cod', step:2 },
+        { id:'pc2',  x:576, y:84, w:92, h:52, t:'Teléfono B', s:'Voz (A)', kind:'ana', step:3 }
+      ];
+
+  const links = isPc
+    ? [
+        { x1:114, x2:142, type:'dig', lbl:'bits', top:false },
+        { x1:218, x2:264, type:'ana', lbl:'Local loop', top:true },
+        { x1:342, x2:412, type:'dig', lbl:'Troncal E1', top:true },
+        { x1:490, x2:536, type:'ana', lbl:'Local loop', top:true },
+        { x1:612, x2:640, type:'dig', lbl:'bits', top:false }
+      ]
+    : [
+        { x1:164, x2:236, type:'ana', lbl:'Local loop (A)', top:true },
+        { x1:322, x2:418, type:'dig', lbl:'Troncal E1 (64k×32)', top:true },
+        { x1:504, x2:576, type:'ana', lbl:'Local loop (A)', top:true }
+      ];
+
+  // Mini wave paths above links
+  const linkSvg = links.map(l => {
+    const col = l.type === 'dig' ? 'var(--co)' : 'var(--or)';
+    const mx = (l.x1 + l.x2) / 2;
+    const wave = l.type === 'ana'
+      ? `<path d="M${l.x1+4},56 Q${l.x1+14},42 ${mx},56 T${l.x2-4},56" fill="none" stroke="${col}" stroke-width="2.2"/>`
+      : `<path d="M${l.x1+4},61 H${l.x1+12} V49 H${mx} V61 H${mx+12} V49 H${l.x2-4}" fill="none" stroke="${col}" stroke-width="2.2"/>`;
+    return `
+      <line x1="${l.x1}" y1="110" x2="${l.x2}" y2="110" stroke="${col}" stroke-width="4" stroke-dasharray="${l.type==='ana'?'':'6 3'}"/>
+      ${l.top ? wave : ''}
+      ${l.top ? `<text x="${mx}" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col}">${l.lbl}</text>` : ''}
+    `;
+  }).join('');
+
+  const zoneBg = isPc
+    ? `<rect x="252" y="20" width="250" height="164" rx="14" fill="var(--co)" fill-opacity=".06" stroke="var(--co)" stroke-width="1.2" stroke-dasharray="5 4"/>
+       <text x="377" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="var(--co)">RED DIGITAL ENTRE CENTRALES</text>`
+    : `<rect x="224" y="20" width="292" height="164" rx="14" fill="var(--co)" fill-opacity=".06" stroke="var(--co)" stroke-width="1.2" stroke-dasharray="5 4"/>
+       <text x="370" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="var(--co)">RED DIGITAL ENTRE CENTRALES</text>`;
+
+  const nodeSvg = nodes.map(n => {
+    const active = st.node === n.id || (isPc && mcIdx === 4 && n.id === 'pc2');
+    const fill = active ? 'var(--ok)' : (n.kind === 'mod' ? 'var(--or-soft)' : n.kind === 'cod' ? 'var(--co-soft)' : 'var(--card)');
+    const stroke = active ? 'var(--ok)' : (n.kind === 'mod' ? 'var(--or)' : n.kind === 'cod' ? 'var(--co)' : 'var(--line)');
+    const tcol = active ? '#fff' : 'var(--ink)';
+    const scol = active ? '#ecfdf3' : 'var(--mute)';
+    return `
+      <g class="mc-node" data-step="${n.step}" style="cursor:pointer">
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${active?3:2}"/>
+        <text x="${n.x + n.w/2}" y="${n.y + 23}" text-anchor="middle" font-size="13" font-weight="700" fill="${tcol}">${n.t}</text>
+        <text x="${n.x + n.w/2}" y="${n.y + 40}" text-anchor="middle" font-size="11" font-weight="600" fill="${scol}">${n.s}</text>
+      </g>`;
+  }).join('');
+
+  $('#mcStage').innerHTML = `
+    <svg viewBox="0 0 740 194" role="img" aria-label="Diagrama de la red telefónica con MODEM y CODEC">
+      ${zoneBg}
+      ${linkSvg}
+      ${nodeSvg}
+    </svg>`;
+
+  $('#mcPills').innerHTML = steps.map((s, i) => `
+    <button type="button" class="sp ${i < mcIdx ? 'past' : ''}" data-i="${i}" aria-current="${i === mcIdx}">${i+1}. ${s.pill}</button>
+  `).join('');
+
+  $('#mcNum').textContent = mcIdx + 1;
+  $('#mcTitle').textContent = st.title;
+  $('#mcSub').textContent = st.sub;
+  $('#mcInCard').className = 'io-card ' + st.inType;
+  $('#mcOutCard').className = 'io-card ' + st.outType;
+  $('#mcInLbl').textContent = st.inLbl;
+  $('#mcIn').textContent = st.inTxt;
+  $('#mcOutLbl').textContent = st.outLbl;
+  $('#mcOut').textContent = st.outTxt;
+  $('#mcDesc').innerHTML = st.desc;
+  $('#mcTip').innerHTML = st.tip;
+  $('#mcPrev').disabled = mcIdx === 0;
+  $('#mcNext').disabled = mcIdx === steps.length - 1;
+}
+
+$('#scPc').addEventListener('click', () => {
+  mcMode = 'pc'; mcIdx = 0;
+  $('#scPc').setAttribute('aria-pressed','true');
+  $('#scVoice').setAttribute('aria-pressed','false');
+  renderMC();
+});
+$('#scVoice').addEventListener('click', () => {
+  mcMode = 'voice'; mcIdx = 0;
+  $('#scPc').setAttribute('aria-pressed','false');
+  $('#scVoice').setAttribute('aria-pressed','true');
+  renderMC();
+});
+$('#mcPrev').addEventListener('click', () => { if (mcIdx > 0) { mcIdx--; renderMC(); } });
+$('#mcNext').addEventListener('click', () => { if (mcIdx < MC_SCENES[mcMode].length - 1) { mcIdx++; renderMC(); } });
+$('#mcReset').addEventListener('click', () => { mcIdx = 0; renderMC(); });
+$('#mcPills').addEventListener('click', e => {
+  const b = e.target.closest('.sp');
+  if (b) { mcIdx = Number(b.dataset.i); renderMC(); }
+});
+$('#mcStage').addEventListener('click', e => {
+  const g = e.target.closest('.mc-node');
+  if (g) { mcIdx = Number(g.dataset.step); renderMC(); }
+});
+
+/* ============================================================
+   2. MATRIZ 2x2 (DATO vs SEÑAL)
+   ============================================================ */
+const MATRIX = {
+  da: {
+    tag: 'Dato Digital → Señal Analógica',
+    title: 'Modulación digital (banda pasante) — MODEM / Wi-Fi',
+    desc: 'Toma <b>bits</b> y varía amplitud, frecuencia o fase de una portadora senoidal (<b>ASK, FSK, PSK, QAM</b>) para poder cruzar un canal analógico pasabanda que no deja pasar ondas cuadradas.',
+    ex: '<strong>Ejemplos:</strong> módems telefónicos (300–3400 Hz), ADSL, cablemódem coaxial, Wi-Fi (802.11), 4G/5G.'
+  },
+  ad: {
+    tag: 'Dato Analógico → Señal Digital',
+    title: 'Digitalización (conversión A/D) — CODEC',
+    desc: 'Toma una señal <b>analógica natural</b> (voz, audio) y la convierte en bits mediante <b>muestreo</b> (Nyquist: f<sub>s</sub> &gt; 2f<sub>max</sub>), <b>cuantización</b> (2<sup>n</sup> niveles) y <b>codificación</b> (PCM o Modulación Delta).',
+    ex: '<strong>Ejemplos:</strong> PCM telefónico (8 kHz × 8 bits = 64 kbps en troncales E1/T1), grabación de CD (44,1 kHz × 16 bits × 2 ≈ 1,41 Mbps).'
+  },
+  aa: {
+    tag: 'Dato Analógico → Señal Analógica',
+    title: 'Modulación analógica — Radio AM / FM',
+    desc: 'Una señal analógica continua (voz/música) varía la amplitud (<b>AM</b>) o la frecuencia (<b>FM</b>) de una portadora senoidal de alta frecuencia para radiodifusión y multiplexación en frecuencia (FDM).',
+    ex: '<strong>En criollo:</strong> en una tormenta la radio AM se llena de chasquidos porque el rayo suma amplitud; la FM queda limpia porque el mensaje está en la frecuencia.'
+  },
+  dd: {
+    tag: 'Dato Digital → Señal Digital',
+    title: 'Codificación de línea (banda base) — Ethernet',
+    desc: 'Traduce bits a niveles o transiciones de voltaje/luz directamente sin portadora senoidal. Busca evitar <b>baseline wander</b> y permitir <b>recuperar el reloj</b> aun con rachas largas de 0s o 1s.',
+    ex: '<strong>Ejemplos:</strong> NRZ, NRZI, Manchester (Ethernet 10 Mbps, 50% eficiencia), 4B/5B + NRZI (Fast Ethernet 100 Mbps, 80% eficiencia).'
+  }
+};
+
+function renderMatrix(key) {
+  const m = MATRIX[key];
+  $$('.m-cell').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === key)));
+  $('#mTag').textContent = m.tag;
+  $('#mTitle').textContent = m.title;
+  $('#mDesc').innerHTML = m.desc;
+  $('#mEx').innerHTML = m.ex;
+}
+$$('.m-cell').forEach(b => b.addEventListener('click', () => renderMatrix(b.dataset.m)));
+
+/* ============================================================
+   3. LABORATORIO DE ONDAS: ASK · FSK · PSK · QPSK + RUIDO
+   ============================================================ */
+let bits = [1, 0, 1, 1, 0, 0, 1, 0];
+let waveMode = 'all';
+let waveNoise = 0;
+
+// Deterministic pseudo-random noise per sample so wave stays legible while tweaking
+function hashNoise(idx, seed) {
+  const x = Math.sin(idx * 12.9898 + seed * 78.233) * 43758.5453;
+  return (x - Math.floor(x)) * 2 - 1;
+}
+
+function renderBitButtons() {
+  $('#bitRow').innerHTML = bits.map((b, i) =>
+    `<button type="button" class="bit-btn" data-i="${i}" data-v="${b}" aria-label="Bit ${i+1}: ${b}">${b}</button>`
+  ).join('');
+  $('#lineBitsEcho').textContent = bits.join('');
+}
+
+function buildWavePath(type, x0, yMid, w, amp, noiseLvl, seed) {
+  const N = 360;
+  let d = '';
+  for (let i = 0; i <= N; i++) {
+    const u = i / N; // 0..1 across all 8 bits
+    const bitPos = Math.min(7, Math.floor(u * 8));
+    const localU = (u * 8) - bitPos;
+    const b = bits[bitPos];
+    let v = 0;
+
+    if (type === 'ask') {
+      const a = b === 1 ? 1.0 : 0.22;
+      v = a * Math.sin(2 * Math.PI * 2 * localU);
+    } else if (type === 'fsk') {
+      const cycles = b === 1 ? 3 : 1;
+      v = Math.sin(2 * Math.PI * cycles * localU);
+    } else if (type === 'bpsk') {
+      const phi = b === 1 ? 0 : Math.PI;
+      v = Math.sin(2 * Math.PI * 2 * localU + phi);
+    } else if (type === 'qpsk') {
+      const symIdx = Math.min(3, Math.floor(u * 4));
+      const symU = (u * 4) - symIdx;
+      const dibit = bits[symIdx * 2] * 2 + bits[symIdx * 2 + 1];
+      const phases = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.75, Math.PI * 1.25];
+      v = Math.sin(2 * Math.PI * 3 * symU + phases[dibit]);
+    }
+
+    const n = (noiseLvl / 100) * 0.85 * hashNoise(i, seed);
+    const x = x0 + u * w;
+    const y = yMid - (v + n) * amp;
+    d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }
+  return d;
+}
+
+function renderWaves() {
+  const W = 760, x0 = 94, x1 = 744, plotW = x1 - x0;
+  const rows = waveMode === 'all'
+    ? [
+        { type:'ask',  lbl:'ASK',  sub:'Amplitud',   col:'var(--or)',  seed:11 },
+        { type:'fsk',  lbl:'FSK',  sub:'Frecuencia', col:'var(--co)',  seed:23 },
+        { type:'bpsk', lbl:'BPSK', sub:'Fase (0°/180°)', col:'var(--ok)', seed:37 }
+      ]
+    : waveMode === 'ask'
+      ? [{ type:'ask', lbl:'ASK', sub:'Amplitud', col:'var(--or)', seed:11 }]
+      : waveMode === 'fsk'
+        ? [{ type:'fsk', lbl:'FSK', sub:'Frecuencia', col:'var(--co)', seed:23 }]
+        : waveMode === 'bpsk'
+          ? [{ type:'bpsk', lbl:'BPSK', sub:'Fase 0°/180°', col:'var(--ok)', seed:37 }]
+          : [{ type:'qpsk', lbl:'QPSK', sub:'4 fases · 2 b/s', col:'var(--purp)', seed:51 }];
+
+  const isQpsk = waveMode === 'qpsk';
+  const rowH = rows.length === 1 ? 132 : 84;
+  const topPad = 42;
+  const H = topPad + rows.length * rowH + 14;
+  const amp = rows.length === 1 ? 42 : 27;
+
+  // Symbol/bit grid columns
+  const cols = isQpsk ? 4 : 8;
+  let gridSvg = '';
+  for (let c = 0; c <= cols; c++) {
+    const cx = x0 + (c / cols) * plotW;
+    gridSvg += `<line x1="${cx}" y1="${topPad - 10}" x2="${cx}" y2="${H - 12}" stroke="var(--line)" stroke-width="${c===0||c===cols?1.5:1}" stroke-dasharray="${c===0||c===cols?'':'4 3'}"/>`;
+    if (c < cols) {
+      const mx = cx + (plotW / cols) / 2;
+      if (isQpsk) {
+        const pair = `${bits[c*2]}${bits[c*2+1]}`;
+        const degs = ['45°','135°','315°','225°'];
+        const deg = degs[bits[c*2]*2 + bits[c*2+1]];
+        gridSvg += `<rect x="${mx-24}" y="6" width="48" height="22" rx="6" fill="var(--purp-soft)" stroke="var(--purp)" stroke-width="1"/>`;
+        gridSvg += `<text x="${mx}" y="21" text-anchor="middle" font-size="13" font-weight="700" fill="var(--purp)">${pair} (${deg})</text>`;
+      } else {
+        const b = bits[c];
+        gridSvg += `<rect x="${mx-13}" y="6" width="26" height="22" rx="6" fill="${b?'var(--co-soft)':'var(--pale)'}" stroke="${b?'var(--co)':'var(--line)'}" stroke-width="1"/>`;
+        gridSvg += `<text x="${mx}" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="${b?'var(--co)':'var(--mute)'}">${b}</text>`;
+      }
+    }
+  }
+
+  const rowsSvg = rows.map((r, idx) => {
+    const yMid = topPad + idx * rowH + rowH / 2;
+    const cleanPath = waveNoise > 0 ? `<path d="${buildWavePath(r.type, x0, yMid, plotW, amp, 0, r.seed)}" fill="none" stroke="${r.col}" stroke-width="1.3" stroke-dasharray="4 3" opacity=".45"/>` : '';
+    const mainPath = `<path d="${buildWavePath(r.type, x0, yMid, plotW, amp, waveNoise, r.seed)}" fill="none" stroke="${r.col}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    // Phase flip markers for BPSK
+    let markers = '';
+    if (r.type === 'bpsk') {
+      for (let i = 1; i < 8; i++) {
+        if (bits[i] !== bits[i-1]) {
+          const px = x0 + (i / 8) * plotW;
+          markers += `<circle cx="${px}" cy="${yMid}" r="4.5" fill="var(--or)"/>`;
+        }
+      }
+    }
+    return `
+      <line x1="${x0}" y1="${yMid}" x2="${x1}" y2="${yMid}" stroke="var(--line)" stroke-width="1"/>
+      <text x="10" y="${yMid - 2}" font-size="14" font-weight="700" fill="${r.col}">${r.lbl}</text>
+      <text x="10" y="${yMid + 14}" font-size="11.5" font-weight="500" fill="var(--mute)">${r.sub}</text>
+      ${cleanPath}
+      ${mainPath}
+      ${markers}
+    `;
+  }).join('');
+
+  $('#waveStage').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ondas moduladas ASK, FSK y PSK para la secuencia ${bits.join('')}">
+      <text x="10" y="21" font-size="11.5" font-weight="700" fill="var(--mute)">${isQpsk ? 'DIBITS (4 símb)' : 'BITS (8 símb)'}</text>
+      ${gridSvg}
+      ${rowsSvg}
+    </svg>`;
+
+  let leg = isQpsk
+    ? `<span><i class="dot" style="background:var(--purp)"></i><b>QPSK:</b> 8 bits empaquetados en solo <b>4 símbolos</b> (2 bits/símbolo → doble de bps al mismo baudio).</span>`
+    : `<span><i class="dot" style="background:var(--or)"></i>Puntos naranjas en BPSK: saltos de fase de 180° cada vez que cambia el bit.</span>`;
+  if (waveNoise >= 35) {
+    leg += ` <span style="color:var(--or);font-weight:600">⚠ Con ${waveNoise}% de ruido, fijate cómo en ASK los ceros se confunden con unos, mientras FSK y PSK conservan su ritmo/fase.</span>`;
+  }
+  $('#waveLegend').innerHTML = leg;
+}
+
+$('#bitRow').addEventListener('click', e => {
+  const b = e.target.closest('.bit-btn');
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  bits[i] = bits[i] ? 0 : 1;
+  renderBitButtons();
+  renderWaves();
+  renderLineCodes();
+});
+$('#bitsAlt').addEventListener('click', () => { bits = [1,0,1,0,1,0,1,0]; renderBitButtons(); renderWaves(); renderLineCodes(); });
+$('#bitsRun').addEventListener('click', () => { bits = [1,1,1,1,0,0,0,0]; renderBitButtons(); renderWaves(); renderLineCodes(); });
+$('#bitsRnd').addEventListener('click', () => { bits = bits.map(() => Math.random() > 0.5 ? 1 : 0); renderBitButtons(); renderWaves(); renderLineCodes(); });
+$$('[data-mod]').forEach(b => b.addEventListener('click', () => {
+  waveMode = b.dataset.mod;
+  $$('[data-mod]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderWaves();
+}));
+$('#waveNoise').addEventListener('input', e => {
+  waveNoise = Number(e.target.value);
+  $('#waveNoiseVal').textContent = waveNoise + '%';
+  renderWaves();
+});
+
+/* ============================================================
+   4. CONSTELACIÓN QAM + RUIDO AWGN + NYQUIST/SHANNON
+   ============================================================ */
+const CHANNELS = {
+  tel:  { name:'Línea telefónica', B:3000,     baud:2400,     unit:'kbps', div:1000,   baudLbl:'2400 baudios · B = 3 kHz' },
+  nyq:  { name:'Límite Nyquist',   B:3000,     baud:6000,     unit:'kbps', div:1000,   baudLbl:'6000 baudios (2B) · B = 3 kHz' },
+  wifi: { name:'Wi-Fi 20 MHz',     B:20000000, baud:12500000, unit:'Mbps', div:1e6,    baudLbl:'12,5 Mbaud · B = 20 MHz' }
+};
+
+let mOrd = 16;
+let chKey = 'tel';
+let snrDb = 18;
+let burstSeed = 1;
+
+function gaussian(seedRef) {
+  // Box-Muller deterministic PRNG (Mulberry32)
+  function rnd() {
+    seedRef.s |= 0; seedRef.s = seedRef.s + 0x6D2B79F5 | 0;
+    let t = Math.imul(seedRef.s ^ seedRef.s >>> 15, 1 | seedRef.s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  const u1 = Math.max(1e-7, rnd());
+  const u2 = rnd();
+  const r = Math.sqrt(-2 * Math.log(u1));
+  return [r * Math.cos(2 * Math.PI * u2), r * Math.sin(2 * Math.PI * u2)];
+}
+
+function getConstellation(M) {
+  if (M === 2) {
+    return { pts: [{ i:-1, q:0, lbl:'0' }, { i:1, q:0, lbl:'1' }], maxC: 1.8, Es: 1, dim: 1 };
+  }
+  const k = Math.round(Math.sqrt(M)); // 2, 4, 8, 16
+  const pts = [];
+  for (let r = 0; r < k; r++) {
+    for (let c = 0; c < k; c++) {
+      const iv = -k + 1 + 2 * c;
+      const qv = k - 1 - 2 * r;
+      pts.push({ i: iv, q: qv });
+    }
+  }
+  const Es = (2 / 3) * (M - 1);
+  return { pts, maxC: k + 0.85, Es, dim: 2 };
+}
+
+function fmtNum(n) {
+  return n >= 100 ? n.toFixed(0) : n.toFixed(1).replace('.', ',');
+}
+
+function renderQAM() {
+  const ch = CHANNELS[chKey];
+  const bitsPerSym = Math.round(Math.log2(mOrd));
+  const rateBps = ch.baud * bitsPerSym;
+  const snrLin = Math.pow(10, snrDb / 10);
+  const cShannon = ch.B * Math.log2(1 + snrLin);
+
+  const cfg = getConstellation(mOrd);
+  // Real AWGN std dev per axis: sigma = sqrt(Es / (2 * SNR_lin))
+  const sigma = Math.sqrt(cfg.Es / (2 * snrLin));
+
+  const S = 380, pad = 28, span = S - 2 * pad;
+  const mapX = v => pad + ((v + cfg.maxC) / (2 * cfg.maxC)) * span;
+  const mapY = v => pad + ((cfg.maxC - v) / (2 * cfg.maxC)) * span;
+
+  // Decision boundaries
+  let grid = '';
+  if (mOrd === 2) {
+    grid += `<line x1="${mapX(0)}" y1="${pad}" x2="${mapX(0)}" y2="${S-pad}" stroke="var(--or)" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  } else {
+    const k = Math.round(Math.sqrt(mOrd));
+    for (let b = -k + 2; b <= k - 2; b += 2) {
+      const gx = mapX(b), gy = mapY(b);
+      grid += `<line x1="${gx}" y1="${pad}" x2="${gx}" y2="${S-pad}" stroke="var(--line)" stroke-width="${b===0?1.3:0.9}" stroke-dasharray="${b===0?'':'3 3'}"/>`;
+      grid += `<line x1="${pad}" y1="${gy}" x2="${S-pad}" y2="${gy}" stroke="var(--line)" stroke-width="${b===0?1.3:0.9}" stroke-dasharray="${b===0?'':'3 3'}"/>`;
+    }
+  }
+
+  // Axes
+  const axes = `
+    <line x1="${pad}" y1="${mapY(0)}" x2="${S-pad}" y2="${mapY(0)}" stroke="var(--mute)" stroke-width="1.2"/>
+    <line x1="${mapX(0)}" y1="${pad}" x2="${mapX(0)}" y2="${S-pad}" stroke="var(--mute)" stroke-width="1.2"/>
+    <text x="${S-pad}" y="${mapY(0)-6}" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--mute)">I (en fase)</text>
+    <text x="${mapX(0)+6}" y="${pad+10}" text-anchor="start" font-size="11.5" font-weight="700" fill="var(--mute)">Q (cuadratura)</text>
+  `;
+
+  // Simulate evenly distributed received symbols across every constellation point
+  const TOTAL = mOrd === 256 ? 256 : 192;
+  let errs = 0;
+  const seedRef = { s: burstSeed * 9973 + mOrd * 31 + snrDb * 7 };
+  let rxSvg = '';
+  const k = mOrd === 2 ? 2 : Math.round(Math.sqrt(mOrd));
+  const rxR = mOrd >= 256 ? 2.2 : mOrd >= 64 ? 2.6 : 3.2;
+
+  for (let n = 0; n < TOTAL; n++) {
+    const idx = n % cfg.pts.length;
+    const p = cfg.pts[idx];
+    const [gi, gq] = gaussian(seedRef);
+    const ri = p.i + gi * sigma;
+    const rq = (mOrd === 2 ? gq * sigma * 0.65 : p.q + gq * sigma);
+
+    // Nearest decision region check (for uniform grid spacing 2, half-distance = 1)
+    let isErr = false;
+    if (mOrd === 2) {
+      isErr = (p.i < 0 && ri >= 0) || (p.i > 0 && ri < 0);
+    } else {
+      const bound = k - 1;
+      const errI = (p.i === -bound ? ri > p.i + 1 : p.i === bound ? ri < p.i - 1 : Math.abs(ri - p.i) > 1);
+      const errQ = (p.q === -bound ? rq > p.q + 1 : p.q === bound ? rq < p.q - 1 : Math.abs(rq - p.q) > 1);
+      isErr = errI || errQ;
+    }
+    if (isErr) errs++;
+
+    const cx = Math.max(pad + 2, Math.min(S - pad - 2, mapX(ri)));
+    const cy = Math.max(pad + 2, Math.min(S - pad - 2, mapY(rq)));
+    rxSvg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rxR}" fill="${isErr ? 'var(--red)' : 'var(--ok)'}" fill-opacity="${isErr ? 0.85 : 0.65}"/>`;
+  }
+
+  // Ideal constellation points on top
+  const idealR = mOrd >= 256 ? 2.3 : mOrd >= 64 ? 3.2 : mOrd >= 16 ? 4.2 : 5.5;
+  const idealSvg = cfg.pts.map(p => {
+    const cx = mapX(p.i), cy = mapY(p.q);
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${idealR}" fill="var(--co)" stroke="var(--bg)" stroke-width="1.2"/>`;
+  }).join('');
+
+  // Radius/phase vector hint on QPSK/16-QAM
+  let vecHint = '';
+  if (mOrd === 4 || mOrd === 16) {
+    const sample = cfg.pts[mOrd === 4 ? 1 : 3]; // top-right corner
+    vecHint = `
+      <line x1="${mapX(0)}" y1="${mapY(0)}" x2="${mapX(sample.i)}" y2="${mapY(sample.q)}" stroke="var(--or)" stroke-width="1.6" stroke-dasharray="4 3"/>
+      <text x="${(mapX(0)+mapX(sample.i))/2 + 8}" y="${(mapY(0)+mapY(sample.q))/2 + 12}" font-size="10.5" font-weight="700" fill="var(--or)">A + φ</text>
+    `;
+  }
+
+  $('#constStage').innerHTML = `
+    <svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Diagrama de constelación ${mOrd === 2 ? 'BPSK' : mOrd === 4 ? 'QPSK' : mOrd + '-QAM'} con SNR de ${snrDb} dB">
+      <rect x="${pad}" y="${pad}" width="${span}" height="${span}" rx="8" fill="var(--pale)" fill-opacity=".45" stroke="var(--line)"/>
+      ${grid}
+      ${axes}
+      ${vecHint}
+      ${rxSvg}
+      ${idealSvg}
+    </svg>`;
+
+  // Update metrics
+  const mName = mOrd === 2 ? 'BPSK' : mOrd === 4 ? 'QPSK (4-QAM)' : `${mOrd}-QAM`;
+  $('#mBpsSym').textContent = `${bitsPerSym} ${bitsPerSym === 1 ? 'bit' : 'bits'}/símb`;
+  $('#mLevels').textContent = `${mName} · M = ${mOrd} niveles`;
+  $('#mRate').textContent = `${fmtNum(rateBps / ch.div)} ${ch.unit}`;
+  $('#mBaud').textContent = ch.baudLbl;
+
+  const errPct = (errs / TOTAL) * 100;
+  $('#mErr').textContent = `${errs} / ${TOTAL}`;
+  $('#mErrPct').textContent = `${errPct.toFixed(1).replace('.', ',')}% de símbolos erróneos`;
+  $('#mErrBox').className = 'metric ' + (errs === 0 ? 'ok' : errPct < 5 ? 'hot' : 'bad');
+
+  $('#mShan').textContent = `${fmtNum(cShannon / ch.div)} ${ch.unit}`;
+  $('#mSnrLin').textContent = `S/N lineal = ${snrLin >= 100 ? Math.round(snrLin) : snrLin.toFixed(1).replace('.', ',')}`;
+  const overShannon = rateBps > cShannon;
+  $('#mShanBox').className = 'metric ' + (overShannon ? 'bad' : 'ok');
+
+  // Diagnosis callout
+  const diag = $('#qamDiagnosis');
+  if (overShannon) {
+    diag.className = 'callout warn';
+    diag.innerHTML = `<strong>¡Superaste el límite de Shannon!</strong> Estás intentando mandar <b>${fmtNum(rateBps/ch.div)} ${ch.unit}</b> cuando con SNR = ${snrDb} dB el canal tolera como máximo <b>${fmtNum(cShannon/ch.div)} ${ch.unit}</b>. Ninguna modulación rompe Shannon: bajá a un orden menor (menos niveles) o subí el SNR.`;
+  } else if (errPct >= 8) {
+    diag.className = 'callout warn';
+    diag.innerHTML = `<strong>BER disparado (${errPct.toFixed(1).replace('.', ',')}%):</strong> en <b>${mName}</b> los puntos están demasiado pegados para un SNR de ${snrDb} dB y el ruido los cruza de casillero. En Wi-Fi/4G, la <b>modulación adaptativa</b> bajaría automáticamente a un orden menor (ej. QPSK o BPSK).`;
+  } else if (errPct > 0) {
+    diag.className = 'callout';
+    diag.innerHTML = `<strong>Zona límite (${errPct.toFixed(1).replace('.', ',')}% de errores):</strong> algunas muestras tocan la frontera. En sistemas reales acá entra la corrección de errores en capa física (<b>FEC</b>) o se baja el orden de modulación.`;
+  } else {
+    diag.className = 'callout ok';
+    diag.innerHTML = `<strong>Recepción limpia (0 errores):</strong> con SNR = ${snrDb} dB, las nubes de ruido quedan cómodamente dentro de su casillero para <b>${mName}</b> (${bitsPerSym} bits/símbolo). Podés subir de orden para mandar más bps con los mismos baudios.`;
+  }
+}
+
+$$('[data-mord]').forEach(b => b.addEventListener('click', () => {
+  mOrd = Number(b.dataset.mord);
+  $$('[data-mord]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderQAM();
+}));
+$$('[data-ch]').forEach(b => b.addEventListener('click', () => {
+  chKey = b.dataset.ch;
+  $$('[data-ch]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderQAM();
+}));
+$('#snrSlider').addEventListener('input', e => {
+  snrDb = Number(e.target.value);
+  $('#snrVal').textContent = snrDb + ' dB';
+  renderQAM();
+});
+$('#burstBtn').addEventListener('click', () => {
+  burstSeed++;
+  renderQAM();
+});
+
+/* ============================================================
+   5. CODIFICACIÓN DE LÍNEA (NRZ, NRZI, MANCHESTER, MANCH. DIF.)
+   ============================================================ */
+function renderLineCodes() {
+  const W = 720, x0 = 104, x1 = 706, plotW = x1 - x0;
+  const bw = plotW / 8;
+  const rows = [
+    { id:'nrz',  lbl:'NRZ',         col:'var(--co)' },
+    { id:'nrzi', lbl:'NRZI',        col:'var(--cyan)' },
+    { id:'man',  lbl:'Manchester',  col:'var(--or)' },
+    { id:'dman', lbl:'Manch. dif.', col:'var(--ok)' }
+  ];
+  const topPad = 34, rowH = 56, amp = 16;
+  const H = topPad + rows.length * rowH + 8;
+
+  // Build step signals: array of [startBitFrac, endBitFrac, level (+1 or -1)]
+  function makeSegs(id) {
+    const out = [];
+    let cur = -1;
+    if (id === 'nrz') {
+      bits.forEach((b, i) => out.push([i, i + 1, b ? 1 : -1]));
+    } else if (id === 'nrzi') {
+      bits.forEach((b, i) => {
+        if (b === 1) cur = -cur;
+        out.push([i, i + 1, cur]);
+      });
+    } else if (id === 'man') {
+      // Ethernet convention (resumen.md): 1 = bajo→alto, 0 = alto→bajo
+      bits.forEach((b, i) => {
+        out.push([i, i + 0.5, b ? -1 : 1]);
+        out.push([i + 0.5, i + 1, b ? 1 : -1]);
+      });
+    } else if (id === 'dman') {
+      // 0 = transición al inicio, 1 = sin transición al inicio; siempre transición a la mitad
+      cur = 1;
+      bits.forEach((b, i) => {
+        if (b === 0) cur = -cur;
+        out.push([i, i + 0.5, cur]);
+        cur = -cur;
+        out.push([i + 0.5, i + 1, cur]);
+      });
+    }
+    return out;
+  }
+
+  let grid = '';
+  for (let i = 0; i <= 8; i++) {
+    const x = x0 + i * bw;
+    grid += `<line x1="${x}" y1="${topPad - 6}" x2="${x}" y2="${H - 8}" stroke="var(--line)" stroke-width="1" stroke-dasharray="${i===0||i===8?'':'3 3'}"/>`;
+    if (i < 8) {
+      grid += `<text x="${x + bw/2}" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="${bits[i]?'var(--co)':'var(--mute)'}">${bits[i]}</text>`;
+    }
+  }
+
+  const rowsSvg = rows.map((r, idx) => {
+    const ym = topPad + idx * rowH + rowH / 2;
+    const segs = makeSegs(r.id);
+    let d = '';
+    segs.forEach((s, j) => {
+      const sx1 = x0 + s[0] * bw;
+      const sx2 = x0 + s[1] * bw;
+      const sy = ym - s[2] * amp;
+      if (j === 0) d += `M${sx1.toFixed(1)} ${sy.toFixed(1)} H${sx2.toFixed(1)}`;
+      else d += ` V${sy.toFixed(1)} H${sx2.toFixed(1)}`;
+    });
+    return `
+      <line x1="${x0}" y1="${ym}" x2="${x1}" y2="${ym}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 3"/>
+      <text x="8" y="${ym + 4}" font-size="13" font-weight="700" fill="${r.col}">${r.lbl}</text>
+      <path d="${d}" fill="none" stroke="${r.col}" stroke-width="2.6" stroke-linejoin="round"/>
+    `;
+  }).join('');
+
+  $('#lineStage').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Codificación de línea NRZ, NRZI, Manchester y Manchester diferencial">
+      <text x="8" y="20" font-size="11.5" font-weight="700" fill="var(--mute)">BITS</text>
+      ${grid}
+      ${rowsSvg}
+    </svg>`;
+}
+
+$('#lineZeros').addEventListener('click', () => {
+  bits = [0, 0, 0, 0, 0, 1, 1, 1];
+  renderBitButtons();
+  renderWaves();
+  renderLineCodes();
+});
+
+/* ============================================================
+   6. FLASHCARDS DE FINAL (PROGRESO EN localStorage: mod-mastered)
+   ============================================================ */
+const CARDS = [
+  { id:'m1', tag:'P. 16 · [B7]', q:'¿Cuál es la diferencia entre un MODEM y un CODEC (conversor A/D)? ¿Son intercambiables?', a:'Hacen conversiones <b>inversas</b>. El <b>MODEM</b> toma <b>datos digitales (bits)</b> y genera una <b>señal analógica modulada</b> (ASK/FSK/PSK/QAM) para cruzar un canal analógico pasabanda. El <b>CODEC</b> toma una <b>señal analógica natural</b> (voz) y la <b>digitaliza</b> en bits (PCM: muestreo + cuantización + codificación) para un medio digital. <b>No son intercambiables</b>: el códec reconstruye muestras de otro códec con error de cuantización, pero no modula/demodula datos digitales arbitrarios.' },
+  { id:'m2', tag:'[B5] · [B7]', q:'Si las troncales entre centrales telefónicas ya son digitales (E1), ¿por qué hacen falta módems para mandar datos por la red telefónica?', a:'Porque el <b>bucle de abonado (local loop)</b> y las interfaces de la central fueron diseñados para <b>voz analógica</b> y filtran a <b>300–3400 Hz</b>. Una onda cuadrada digital tiene armónicos por encima de 3,4 kHz que se cortan (Fourier). El módem modula una portadora dentro de la banda vocal para que los datos "suenen como voz" para la central.' },
+  { id:'m3', tag:'[B7]', q:'¿Para qué sirve modular una señal? (Nombrá los 2 motivos clave)', a:'(1) Para <b>adaptar la señal a la banda pasante del medio</b> (canales que no dejan pasar 0 Hz ni ondas cuadradas, como la línea telefónica 300–3400 Hz o radio en MHz/GHz donde la frecuencia determina el tamaño práctico de la antena). (2) Para <b>compartir el medio con FDM</b>, dando a cada canal su propia portadora (ej. radio AM/FM o ADSL separando voz, upstream y downstream).' },
+  { id:'m4', tag:'[B3] · [B4]', q:'¿Qué diferencia hay entre modulación y digitalización?', a:'La <b>modulación</b> varía un parámetro (A, f o φ) de una <b>portadora analógica</b> según los datos (digitales o analógicos) para adaptarlos a un canal pasabanda (lo hace el <b>módem</b> o la radio). La <b>digitalización</b> convierte una <b>señal analógica continua en bits</b> mediante muestreo, cuantización y codificación (lo hace el <b>códec</b>).' },
+  { id:'m5', tag:'Modulación', q:'Compará ASK, FSK, PSK y QAM: qué parámetro varían y cuál sufre más el ruido.', a:'<b>ASK</b>: amplitud (simple, pero la <b>más sensible al ruido</b> porque el ruido suma amplitud). <b>FSK</b>: frecuencia (más robusta, pero <b>consume más ancho de banda</b>). <b>PSK</b>: fase (buena relación robustez/eficiencia; QPSK lleva 2 bits/símbolo). <b>QAM</b>: combina <b>amplitud y fase</b> (16-QAM = 4 bits/símb, 64-QAM = 6 bits/símb) para meter más bps en los mismos baudios.' },
+  { id:'m6', tag:'Nyquist · Shannon', q:'¿Es lo mismo baudio que bps? ¿Por qué no podemos subir los niveles M de QAM al infinito?', a:'<b>No.</b> <b>Baudio</b> = símbolos (cambios de señal) por segundo; <b>bps</b> = baudios × log₂(M). Solo coinciden si M = 2 (1 bit/símbolo). No se puede subir M al infinito porque al agregar niveles los puntos de la constelación quedan <b>más pegados</b>: con el ruido real del canal el receptor los confunde, se dispara el <b>BER</b> y nunca se puede superar el límite de <b>Shannon</b>: C = B · log₂(1 + S/N) (con S/N lineal).' },
+  { id:'m7', tag:'[B5] · [B6]', q:'En un CODEC PCM, ¿por qué la voz telefónica usa 8 bits (64 kbps) y el CD usa 16 bits? ¿Lo determina Nyquist?', a:'<b>No lo determina Nyquist.</b> Nyquist fija la <b>frecuencia de muestreo</b> (f<sub>s</sub> &gt; 2f<sub>max</sub> → 8 kHz para voz de 4 kHz vs. 44,1 kHz para audio de 20 kHz). Los <b>bits por muestra</b> fijan el <b>ruido de cuantización y rango dinámico</b> (SQNR ≈ 6,02n + 1,76 dB): 8 bits logarítmicos (ley A/μ) alcanzan para voz inteligible; 16 bits dan ~96 dB para música hi-fi.' },
+  { id:'m8', tag:'Wi-Fi · [C6]', q:'¿Qué es la modulación adaptativa en Wi-Fi / 4G y qué pasa cuando te alejás del router?', a:'El enlace elige dinámicamente el orden de modulación según el <b>SNR instantáneo</b>. Cerca del AP (alto SNR) usa constelaciones densas como <b>256-QAM</b> (8 bits/símbolo, alta tasa). Al alejarte aumenta la atenuación (∝ 1/d² y paredes), cae el SNR y el equipo baja a <b>16-QAM, QPSK o BPSK</b> para mantener un BER aceptable, bajando los Mbps.' }
+];
+
+const KEY_M = 'mod-mastered';
+let mastered = new Set();
+try { const a = JSON.parse(localStorage.getItem(KEY_M) || '[]'); if (Array.isArray(a)) mastered = new Set(a); } catch (e) {}
+function saveMastered() { try { localStorage.setItem(KEY_M, JSON.stringify([...mastered])); } catch (e) {} }
+
+function renderCards() {
+  $('#fcProg').textContent = `${mastered.size} / ${CARDS.length} dominadas`;
+  $('#fcGrid').innerHTML = CARDS.map(c => {
+    const ok = mastered.has(c.id);
+    return `<article class="fc${ok ? ' ok' : ''}" data-id="${c.id}">
+      <span class="fc-tag">${c.tag}</span>
+      <p class="fc-q">${c.q}</p>
+      <div class="fc-a">${c.a}</div>
+      <div class="fc-acts">
+        <button type="button" class="tog-btn">Ver respuesta</button>
+        <button type="button" class="done-btn" aria-pressed="${ok}">${ok ? '✓ Dominada' : 'Marcar dominada'}</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+$('#fcGrid').addEventListener('click', e => {
+  const card = e.target.closest('.fc');
+  if (!card) return;
+  if (e.target.closest('.tog-btn')) {
+    const open = card.classList.toggle('open');
+    e.target.closest('.tog-btn').textContent = open ? 'Ocultar' : 'Ver respuesta';
+  } else if (e.target.closest('.done-btn')) {
+    const id = card.dataset.id;
+    if (mastered.has(id)) mastered.delete(id); else mastered.add(id);
+    saveMastered();
+    const ok = mastered.has(id);
+    card.classList.toggle('ok', ok);
+    const b = e.target.closest('.done-btn');
+    b.setAttribute('aria-pressed', String(ok));
+    b.textContent = ok ? '✓ Dominada' : 'Marcar dominada';
+    $('#fcProg').textContent = `${mastered.size} / ${CARDS.length} dominadas`;
+  }
+});
+$('#fcReset').addEventListener('click', () => {
+  mastered.clear();
+  saveMastered();
+  renderCards();
+});
+
+/* ============================================================
+   TEMA COMPARTIDO (redes-theme)
+   ============================================================ */
+const KEY_THEME = 'redes-theme';
+const THEMES = ['auto', 'light', 'dark'];
+const TLBL = { auto:'Tema: auto', light:'Tema: claro', dark:'Tema: oscuro' };
+let ti = 0;
+try { const s = localStorage.getItem(KEY_THEME); if (s === 'light') ti = 1; else if (s === 'dark') ti = 2; } catch (e) {}
+function applyTheme() {
+  const t = THEMES[ti];
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  $('#themeBtn').textContent = TLBL[t];
+  try { if (t === 'auto') localStorage.removeItem(KEY_THEME); else localStorage.setItem(KEY_THEME, t); } catch (e) {}
+}
+$('#themeBtn').addEventListener('click', () => { ti = (ti + 1) % 3; applyTheme(); });
+applyTheme();
+
+/* Init */
+renderMC();
+renderMatrix('da');
+renderBitButtons();
+renderWaves();
+renderQAM();
+renderLineCodes();
+renderCards();
+}
+</script>
+</body>
+</html>
