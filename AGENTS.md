@@ -26,7 +26,7 @@ El repositorio está organizado en la raíz (textos troncales + `index.html`) y 
 
 | Ruta | Contenido | Cuándo usarlo |
 |---|---|---|
-| `index.html` | Portal local interactivo (mobile-first y PC) que indexa todas las guías de `html/` y los documentos de `pdf/`, con buscador, filtros y progreso sincronizado vía `localStorage`. | Punto de entrada para estudiar desde navegador o celular (`python3 -m http.server 8000`). **Todo nuevo HTML debe linkearse acá.** |
+| `index.html` | Portal interactivo (mobile-first y PC) que indexa todas las guías de `html/` y los documentos de `pdf/`, con buscador, filtros y progreso sincronizado vía `localStorage`. | Punto de entrada publicado en **GitHub Pages** (`https://blasbulacio.github.io/final-redes/`) o local (`python3 -m http.server 8000`). **Todo nuevo HTML debe linkearse acá.** |
 | `resumen.md` (~2.830 líneas) | Resumen completo de las **10 unidades** del programa: intuiciones, fórmulas, tablas comparativas, correcciones a respuestas flojas de PDFs viejos y mapeo pregunta por pregunta. | **Fuente primaria** para explicar, repasar o verificar definiciones y fórmulas. |
 | `finales_cubawiki.md` (~2.395 líneas) | **Parte 1**: 44 finales de CubaWiki (mesas Castro, Righetti y "Preguntas de final varias"). **Parte 2**: respuestas modelo agrupadas por tema (`A1`–`I1`), con errores del wiki corregidos y marcados con `⚠️`. | **Fuente primaria** para armar simulacros, ver frecuencia de temas, detectar trampas y chequear respuestas modelo. |
 | `preguntas_y_respuestas.md` | Cuestionario de autoevaluación de Teoría de la Información (con respuestas de ejemplo del autor del repo). | Referencia de formato para practicar por escrito (no sobrescribir). |
@@ -124,10 +124,14 @@ Corregí proactivamente al estudiante si cae en cualquiera de estos errores (muc
 3. **Si tiene una duda puntual o quiere contrastar con la cátedra**:
    - Buscá primero en `resumen.md` y `finales_cubawiki.md`; si hace falta mayor profundidad de cursada y tenés acceso a la carpeta padre, consultá `../Final/`, `../1erParcial/`, `../2doParcial/` o `../Cripto.pdf`.
 
-### Reglas de higiene del repositorio y creación de guías HTML
+### Reglas de higiene del repositorio, guías HTML y GitHub Pages
 - **No sobrescribir** los archivos base del repo (`resumen.md`, `finales_cubawiki.md`, `preguntas_y_respuestas.md`) salvo que el estudiante lo pida explícitamente.
 - Si el estudiante quiere guardar notas propias, checklists de progreso, respuestas a preguntas o simulacros resueltos, crealos en archivos separados (por ejemplo dentro de `mis-notas/`).
 - **Cada vez que se pida crear un nuevo archivo `.html`** (visualización, simulador o guía interactiva):
   1. Guardalo dentro de la carpeta **`html/`** usando nombre en `kebab-case.html` (autocontenido, responsive mobile-first).
   2. Incluí en su cabecera/barra superior un enlace de retorno `← Inicio` apuntando a `../index.html` y sincronizá el selector de tema claro/oscuro con `localStorage` bajo la clave `'redes-theme'`.
   3. **Linkealo siempre en `index.html`**: agregá su tarjeta en el arreglo `GUIDES` dentro de `index.html` (con categoría, unidades, palabras clave para el buscador, saltos a secciones internas si los tiene y clave de progreso si guarda estado en `localStorage`) y registrá también el nuevo archivo en la tabla de la sección 2 de este `AGENTS.md`.
+- **Publicación en GitHub Pages (acceso desde celular / iOS)**:
+  - `origin` apunta al fork **público** `https://github.com/BlasBulacio/final-redes` (rama `main`) y `upstream` al repositorio original (`marcosfilipich/final-redes`).
+  - **GitHub Pages** publica automáticamente la rama `main` (raíz `/`) en **`https://blasbulacio.github.io/final-redes/`**. Cada vez que se agregue o actualice una guía HTML (y `index.html`), se puede actualizar la web haciendo commit y `git push origin main` (GitHub CLI `gh` está instalado en el sistema).
+  - **Privacidad y seguridad (IMPORTANTE — el fork es público)**: **nunca** escribir ni commitear tokens, credenciales, claves API, correos electrónicos ni datos personales en ningún archivo del repositorio o mensaje de commit. Mantener archivos personales/crudos (como `fotos-apuntes/` y `.DS_Store`) en `.gitignore` y revisar siempre `git diff` / `git status` antes de hacer push.
