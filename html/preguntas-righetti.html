@@ -295,7 +295,7 @@ const B=[
    f:['¿Qué dos grandes límites teóricos estableció para las comunicaciones?','Según Shannon, ¿existen sistemas criptográficos perfectamente seguros? ¿Se usan en redes reales y por qué?'],
    a:[
     '<b>Teoría matemática de la comunicación (1948):</b> formalizó qué es la información (bit) y la entropía <code>H(S)</code>.',
-    '<b>Dos límites fundamentales:</b> cota inferior de compresión sin pérdida (<code><span class="ov">L</span> ≥ H</code>) y <b>capacidad de canal con ruido</b> (si <code>R &lt; C</code> se puede transmitir sin errores).',
+    '<b>Dos límites fundamentales:</b> cota inferior de compresión sin pérdida (<code><span class="ov">L</span> ≥ H</code>) y <b>capacidad de canal con ruido</b> (si <code>R ≤ C<sub>canal</sub></code> se puede transmitir con error arbitrariamente bajo).',
     '<b>Secreto perfecto (1949):</b> demostró que existen (<code>I(M;C) = 0</code> si <code>H(K) ≥ H(M)</code>) con el <b>one-time pad</b>, pero casi no se usa en redes por el problema de distribuir claves aleatorias tan largas como todo el tráfico y de un solo uso → en la práctica se usa seguridad computacional.'
    ]}
  ]
@@ -342,8 +342,8 @@ const B=[
    f:['¿El ruido impide lograr comunicación confiable o qué es lo que limita realmente?','¿Qué papel opuesto cumplen el codificador de fuente y el codificador de canal?'],
    a:[
     '<b>Fuente → compresión:</b> tasa de información <code>R = H(S)/T<sub>s</sub></code> [bits/s]; el codificador de fuente <b>quita redundancia</b> (<code><span class="ov">L</span> ≥ H</code>).',
-    '<b>Canal binario con error p:</b> capacidad <code>C = 1 − H(p)</code> bits/uso (en analógico, <code>C = B·log<sub>2</sub>(1 + S/N)</code>).',
-    '<b>2do teorema de Shannon:</b> si <code>R ≤ C</code>, existe un <b>codificador de canal</b> (agrega <b>redundancia controlada</b>) con probabilidad de error arbitrariamente baja; si <code>R &gt; C</code>, es imposible.',
+    '<b>Canal binario con error p:</b> capacidad por uso <code>C = 1 − H(p)</code> [bits/uso] → capacidad temporal <code>C<sub>canal</sub> = C/T<sub>c</sub></code> [bits/s] (en analógico, <code>C<sub>canal</sub> = B·log<sub>2</sub>(1 + S/N)</code> [bits/s]).',
+    '<b>2do teorema de Shannon:</b> si <code>H(S)/T<sub>s</sub> ≤ C/T<sub>c</sub></code> (es decir, <code>R ≤ C<sub>canal</sub></code>), existe un <b>codificador de canal</b> (agrega <b>redundancia controlada</b>) con probabilidad de error arbitrariamente baja; si <code>R &gt; C<sub>canal</sub></code>, es imposible.',
     '<b>Conclusión clave:</b> el ruido <b>no impide</b> transmitir confiablemente; solo acota la <b>tasa máxima</b>.'
    ]}
  ]
